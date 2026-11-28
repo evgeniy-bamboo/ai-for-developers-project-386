@@ -19,6 +19,7 @@ mise run hooks   # Git hooks
 | `mise run install` | Install npm dependencies. Not the same as `mise install`. |
 | `mise run check` | Scan for secrets, check formatting, lint, type-check, test and build. Run before finishing a change. |
 | `mise run typecheck` / `test` / `build` | Single checks |
+| `mise run test:e2e` | Build, then run the Playwright browser tests in `e2e/` against the real server. Part of `check`; installs Chromium first. |
 | `mise run format` | Format code. Fixes `check:format` failures. |
 | `mise run generate` | Regenerate `openapi.yaml` and code after changing `spec/` |
 | `mise run check:generated` | Fail if generated code does not match `spec/`. Stage regenerated files first. |
@@ -33,6 +34,8 @@ Run one test file, or one test by name:
 mise x -- node --test backend/src/app.test.ts
 mise x -- node --test --test-name-pattern="reports ok" backend/src/app.test.ts
 ```
+
+Run one e2e spec (after `mise run build`): `mise x -- npx playwright test <file> -c e2e`.
 
 ### Adding an API operation
 

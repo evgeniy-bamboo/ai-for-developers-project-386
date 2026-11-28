@@ -147,8 +147,23 @@ frontend/  React + shadcn/ui SPA
 
 ### Testing
 
-- Node.js built-ins only: `node --test`, `node:test` (including `mock`), `node:assert/strict`. No third-party test runners, assertion or mocking libraries.
+- Node.js built-ins (`node --test`, `node:test` including `mock`, `node:assert/strict`) for unit and API tests. Two exceptions, nothing else (see `docs/adr/0002-test-tool-exceptions.md`):
+  - `e2e/`: Playwright Test (`@playwright/test`, Chromium) drives a browser against the real server.
+  - `backend/`: `ajv` + `ajv-formats` validate API responses against `openapi.yaml` in contract tests.
 - Frontend: unit tests cover pure logic (e.g. grouping slots by local date). No component tests.
+- API contract tests (`backend/`, `node:test`): `buildApp({ clock })` with a fixed clock, over real HTTP (`listen` + `fetch`). A helper checks every response's status and body against that operation's response schema in `openapi.yaml` and fails on a status the operation does not declare. A test reads `openapi.yaml` and fails unless every operation × declared status was hit. They cover:
+  - overlap: 60 min at 10:00 then 30 min at 10:30 → 409, the reverse order → 409, back-to-back 10:00–11:00 and 11:00 → 201, a booking of one type blocking slots of another;
+  - two simultaneous `POST /bookings` for one slot → exactly one 201 and one 409;
+  - slots exclude booked intervals; every error code; unknown `/api/*` → 404 `not_found`; the SPA fallback when `staticRoot` is given.
+- Browser e2e (`e2e/` workspace):
+  - Playwright's `webServer` runs `vite build` output through `node backend/src/server.ts` with `STATIC_DIR=frontend/dist`, `PORT=4100`, `ADMIN_TZ=UTC`, `reuseExistingServer: false`. No mocked API responses, no fake clock: the server uses the real clock.
+  - The browser runs with `timezoneId: "UTC"`, so local times equal working-hours times.
+  - One server, one worker, no retries. Each scenario gets its own date (the n-th weekday of the window, counted from the day after tomorrow so a run crossing midnight stays inside it) and creates its own event types through the API.
+  - API setup uses Playwright's `request` through `e2e/api.ts`, typed with `import type` from `frontend/src/generated`. e2e imports nothing else from other workspaces.
+  - Scenarios: (1) home → "Book a call" → seeded type → date → slot → details → confirmation, then `/admin` shows the booking; (2) the admin creates an event type in the UI and it appears on `/book`; (3) partial-overlap conflict: the guest picks 10:30 of a 30-min type, the test books 60 min at 10:00 through the API, the guest confirms → the `slot_taken` message, refreshed slots without 10:30, details kept.
+  - Rules that depend on time (window edges, weekends, DST) are tested in use cases and API tests, not in e2e.
+- `mise run test:e2e` depends on `build` and `install:browsers` (`playwright install chromium`, with `--with-deps` when `CI` is set). It is part of `check` (push hook, CI), not `check:commit`. The e2e script is named `e2e`, not `test`, so `npm test --workspaces` skips it.
+- CI caches `~/.cache/ms-playwright` keyed on the `@playwright/test` version, uploads Playwright traces on failure, and has a 15-minute timeout.
 
 ### Backend
 
