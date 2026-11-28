@@ -47,7 +47,7 @@ While a section loads it shows placeholders. If it fails to load, it shows an er
 
 ## Business rules
 
-- Working hours: Mon–Fri 09:00–18:00 wall-clock time in `ADMIN_TZ` (env, IANA name, default `UTC`), so they follow DST. Invalid `ADMIN_TZ` → the backend fails to start.
+- Working hours: Mon–Fri 09:00–18:00 wall-clock time in `ADMIN_TZ` (env, IANA name, default `UTC`), so they follow DST. Empty `ADMIN_TZ` counts as unset. Invalid `ADMIN_TZ`, including an offset like `+03:00` → the backend fails to start.
 - Slots start every 15 minutes and must end within working hours.
 - A slot is available only if it overlaps no booking of any duration. Back-to-back is allowed.
 - Booking window: tomorrow through +14 days, by calendar date in `ADMIN_TZ`. Only the backend computes it, so guests in other time zones may be offered slots on their local today.
@@ -153,11 +153,19 @@ frontend/  React + shadcn/ui SPA
 - Controller → use case → repository interface.
 - Controllers only map HTTP to use cases. No business logic.
 - Controllers are typed as the generated `RouteHandlers` and reply with `reply.code(status).send(body)`; returning the body directly fails type checking.
-- One use case per file. No Fastify imports; repositories and clock are injected.
-- Storage is in-memory behind repository interfaces; data is lost on restart.
+- One use case per file, one per `operationId` (except `healthCheck`), named after it: `use-cases/bookings-create.ts`. No Fastify imports.
+- A use case is a factory: `makeBookingsCreate(deps)` returns `async (input) => output`. Deps (repositories, clock, `ADMIN_TZ`) are injected.
+- Use cases take the generated input types as received and return the generated response types. They parse, trim and re-validate inside, and use `Temporal.Instant` internally. Controllers pass through.
+- Use cases throw `DomainError(code, message)` (`domain/errors.ts`). One Fastify error handler maps `code` to status per **Errors**.
+- Clock: `() => Temporal.Instant`, injected. `server.ts` reads and validates `ADMIN_TZ`.
+- `domain/` holds the shared types, errors, input parsers, overlap, seed list and one slot-grid function: every slot in the booking window and working hours. Listing slots and booking both use it.
+- Storage is in-memory behind async repository interfaces; data is lost on restart.
+  - Event type repository: `list`, `get`, `create`, `update`, `delete`; `update` and `delete` return `false` if not found. It generates ids. Use cases sort.
+  - Booking repository: `add` (returns the booking or `"overlap"`) and `listEndingAfter(instant)`. It generates ids.
+- The booking repository checks overlap and inserts as one atomic operation: no `await` between the check and the insert.
+- `buildApp({ clock, timeZone, seedEventTypes, ...fastifyOptions })` is the composition root. It seeds through the create use case, so seeds are validated.
 - Custom Fastify error and not-found handlers produce every error body. Fastify's own 4xx errors (schema validation, broken JSON, etc.) → 400 `invalid_input`.
-- The booking repository checks overlap and inserts as one atomic operation.
-- Every use case has unit tests.
+- Every use case has unit tests, using the real in-memory repositories and a fixed clock. `app.test.ts` covers controllers and error mapping through `inject`.
 
 ### Frontend
 
