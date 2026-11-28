@@ -1,14 +1,14 @@
-// PROTOTYPE — Variant B: two columns. Bookings as a day-by-day agenda; event types as cards that
-// turn into a form in place. Duration by a −/+ stepper. Delete asks inside the card. Optimistic:
-// the list changes at once and rolls back (reopening the form with the error) if the server refuses.
-import { Clock, Minus, Pencil, Plus, Trash2 } from "lucide-react";
+// PROTOTYPE — Variant B, the winner (with picks from A): two columns. Bookings as a day-by-day
+// agenda; event types as cards that turn into a form in place. Duration from a dropdown (as in A).
+// Delete asks inside the card. Pessimistic: the form or the confirmation stays open, shows
+// "Saving…"/"Deleting…" and any error, and the list changes only after the server answers.
+import { Clock, Pencil, Plus, Trash2 } from "lucide-react";
 import { useState } from "react";
 import { Badge } from "@/components/ui/badge.tsx";
 import { Button } from "@/components/ui/button.tsx";
 import { Card, CardContent } from "@/components/ui/card.tsx";
 import { Skeleton } from "@/components/ui/skeleton.tsx";
 import {
-  type DurationField,
   ErrorAlert,
   EventTypeForm,
   isNotFound,
@@ -27,40 +27,9 @@ import {
   fmtTime,
   isInProgress,
 } from "./mock.ts";
+import { DurationSelect } from "./variant-a.tsx";
 
-export const name = "Agenda + inline cards, optimistic";
-
-const Stepper: DurationField = ({ id, value, onChange, invalid }) => (
-  <div className="flex items-center gap-2">
-    <Button
-      type="button"
-      size="icon"
-      variant="outline"
-      aria-label="15 minutes shorter"
-      disabled={value <= 15}
-      onClick={() => onChange(value - 15)}
-    >
-      <Minus />
-    </Button>
-    <output
-      id={id}
-      data-invalid={invalid || undefined}
-      className="min-w-24 text-center text-sm font-medium tabular-nums"
-    >
-      {fmtDuration(value)}
-    </output>
-    <Button
-      type="button"
-      size="icon"
-      variant="outline"
-      aria-label="15 minutes longer"
-      disabled={value >= 240}
-      onClick={() => onChange(value + 15)}
-    >
-      <Plus />
-    </Button>
-  </div>
-);
+export const name = "Agenda + inline cards (chosen)";
 
 function groupByDay(bs: Booking[]): [string, Booking[]][] {
   const m = new Map<string, Booking[]>();
@@ -122,37 +91,49 @@ function Agenda() {
   );
 }
 
-type Editing = { key: string; values?: EventTypeInput; error?: unknown };
+/** `"new"` or the id of the event type being edited. */
+type Editing = { key: string };
 
 function TypeCards() {
   const q = useEventTypes();
-  const save = useSaveEventType({ optimistic: true });
-  const del = useDeleteEventType({ optimistic: true });
+  const save = useSaveEventType();
+  const del = useDeleteEventType();
   const [editing, setEditing] = useState<Editing | null>(null);
   const [confirming, setConfirming] = useState<string | null>(null);
   const [banner, setBanner] = useState<unknown>(null);
+  const busy = save.isPending || del.isPending;
 
-  const submit = (key: string, input: EventTypeInput) => {
-    setEditing(null);
+  const open = (key: string) => {
+    save.reset();
     setBanner(null);
+    setConfirming(null);
+    setEditing({ key });
+  };
+
+  const submit = (key: string, input: EventTypeInput) =>
     save.mutate(
       { id: key === "new" ? undefined : key, input },
       {
-        onError: (e) =>
-          isNotFound(e) ? setBanner(e) : setEditing({ key, values: input, error: e }),
+        onSuccess: () => setEditing(null),
+        // Deleted elsewhere: nothing left to edit. Close, say so; the list refetches.
+        onError: (e) => {
+          if (isNotFound(e)) {
+            setEditing(null);
+            setBanner(e);
+          }
+        },
       },
     );
-  };
 
   const form = (key: string, initial?: EventTypeInput) => (
     <Card>
       <CardContent>
         <EventTypeForm
           key={key}
-          initial={editing?.values ?? initial}
-          durationField={Stepper}
-          pending={false}
-          serverError={editing?.error}
+          initial={initial}
+          durationField={DurationSelect}
+          pending={save.isPending}
+          serverError={save.error}
           submitLabel={key === "new" ? "Add" : "Save"}
           onCancel={() => setEditing(null)}
           onSubmit={(v) => submit(key, v)}
@@ -174,10 +155,8 @@ function TypeCards() {
         ) : (
           <button
             type="button"
-            onClick={() => {
-              setBanner(null);
-              setEditing({ key: "new" });
-            }}
+            disabled={busy}
+            onClick={() => open("new")}
             className="flex items-center justify-center gap-2 rounded-xl border border-dashed p-4 text-sm text-muted-foreground hover:bg-muted"
           >
             <Plus className="size-4" /> Add event type
@@ -190,29 +169,24 @@ function TypeCards() {
       )}
       {q.data?.map((t) => {
         if (editing?.key === t.id) return <div key={t.id}>{form(t.id, t)}</div>;
-        const saving =
-          t.id.startsWith("pending-") || (save.isPending && save.variables?.id === t.id);
         return (
-          <Card key={t.id} className={saving ? "opacity-60" : undefined}>
+          <Card key={t.id}>
             <CardContent className="flex flex-col gap-2">
               <div className="flex items-start justify-between gap-2">
                 <div className="min-w-0">
                   <div className="font-medium break-words">{t.title}</div>
                   <div className="flex items-center gap-1 text-xs text-muted-foreground">
                     <Clock className="size-3" /> {fmtDuration(t.durationMinutes)}
-                    {saving && " · Saving…"}
                   </div>
                 </div>
-                {!saving && confirming !== t.id && (
+                {confirming !== t.id && (
                   <div className="flex shrink-0">
                     <Button
                       size="icon-sm"
                       variant="ghost"
                       aria-label={`Edit ${t.title}`}
-                      onClick={() => {
-                        setBanner(null);
-                        setEditing({ key: t.id });
-                      }}
+                      disabled={busy}
+                      onClick={() => open(t.id)}
                     >
                       <Pencil />
                     </Button>
@@ -220,7 +194,13 @@ function TypeCards() {
                       size="icon-sm"
                       variant="ghost"
                       aria-label={`Delete ${t.title}`}
-                      onClick={() => setConfirming(t.id)}
+                      disabled={busy}
+                      onClick={() => {
+                        del.reset();
+                        setBanner(null);
+                        setEditing(null);
+                        setConfirming(t.id);
+                      }}
                     >
                       <Trash2 />
                     </Button>
@@ -233,21 +213,28 @@ function TypeCards() {
               {confirming === t.id && (
                 <div className="flex flex-col gap-2 rounded-lg bg-destructive/10 p-2 text-sm">
                   Delete this event type? Existing bookings keep their details.
+                  {del.error && <ErrorAlert error={del.error} />}
                   <div className="flex gap-2">
                     <Button
                       size="sm"
                       variant="destructive"
-                      onClick={() => {
-                        setConfirming(null);
-                        setBanner(null);
+                      disabled={del.isPending}
+                      onClick={() =>
                         del.mutate(t.id, {
-                          onError: (e) => !isNotFound(e) && setBanner(e),
-                        });
-                      }}
+                          onSuccess: () => setConfirming(null),
+                          // Already gone is what the Admin wanted: close quietly.
+                          onError: (e) => isNotFound(e) && setConfirming(null),
+                        })
+                      }
                     >
-                      Delete
+                      {del.isPending ? "Deleting…" : "Delete"}
                     </Button>
-                    <Button size="sm" variant="ghost" onClick={() => setConfirming(null)}>
+                    <Button
+                      size="sm"
+                      variant="ghost"
+                      disabled={del.isPending}
+                      onClick={() => setConfirming(null)}
+                    >
                       Keep
                     </Button>
                   </div>

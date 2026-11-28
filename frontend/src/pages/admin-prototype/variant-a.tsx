@@ -61,7 +61,7 @@ import {
 export const name = "Tables + dialogs";
 
 const items = durations.map((d) => ({ value: d, label: fmtDuration(d) }));
-const DurationSelect: DurationField = ({ id, value, onChange, invalid }) => (
+export const DurationSelect: DurationField = ({ id, value, onChange, invalid }) => (
   <Select items={items} value={value} onValueChange={(v) => v !== null && onChange(v)}>
     <SelectTrigger id={id} aria-invalid={invalid} className="w-40">
       <SelectValue />
