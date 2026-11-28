@@ -81,6 +81,7 @@ Use [Conventional Commits](https://www.conventionalcommits.org/en/v1.0.0/): `typ
 - A `spec/` change and the code regenerated from it go in one commit, with scope `spec`. Include any backend change needed to type-check, e.g. the handler for a new operation.
 - Subject: imperative, lowercase first word, no period. Header at most 72 characters.
 - Body: optional. Say why, not what.
+- Footer: a commit that implements a ticket ends with `Refs: #<n>` for each ticket it works on, e.g. `Refs: #14`. Not in the header.
 
 ## Agent skills
 
