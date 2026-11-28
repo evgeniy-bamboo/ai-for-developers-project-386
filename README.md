@@ -84,6 +84,8 @@ Outside these checks: unknown route → 404 `not_found`; unexpected failure → 
 
 ## API
 
+Paths below are spec paths. The backend serves them under `/api` (e.g. `GET /api/health`).
+
 | Method and path | `operationId` | Success | Errors |
 | --- | --- | --- | --- |
 | `GET /health` | `healthCheck` | 200 `Health` | |
@@ -163,19 +165,46 @@ frontend/  React + shadcn/ui SPA
   - Event type repository: `list`, `get`, `create`, `update`, `delete`; `update` and `delete` return `false` if not found. It generates ids. Use cases sort.
   - Booking repository: `add` (returns the booking or `"overlap"`) and `listEndingAfter(instant)`. It generates ids.
 - The booking repository checks overlap and inserts as one atomic operation: no `await` between the check and the insert.
-- `buildApp({ clock, timeZone, seedEventTypes, ...fastifyOptions })` is the composition root. It seeds through the create use case, so seeds are validated.
+- `buildApp({ clock, timeZone, seedEventTypes, staticRoot, ...fastifyOptions })` is the composition root. It seeds through the create use case, so seeds are validated. It registers the routes with openapi-glue under `prefix: "/api"`.
 - Custom Fastify error and not-found handlers produce every error body. Fastify's own 4xx errors (schema validation, broken JSON, etc.) → 400 `invalid_input`.
+- Static frontend: only when `staticRoot` is given, `app.ts` serves it with `@fastify/static`. Without it (dev, tests) the backend serves the API only.
+
+  | Request | Response |
+  | --- | --- |
+  | known `/api/...` route | the API |
+  | unknown `/api/...` path, any method | 404 `not_found` |
+  | `GET` of a file in `staticRoot` | the file |
+  | any other `GET` or `HEAD` | `index.html`, 200 (the SPA shows "Page not found") |
+  | any other method | 404 `not_found` |
+
+  Hashed `assets/*`: `Cache-Control: public, max-age=31536000, immutable`. `index.html` and other files: `no-cache`.
+- `server.ts` reads env, validates it and fails to start on a bad value:
+  - `PORT`: default 3000. Listens on `0.0.0.0`.
+  - `ADMIN_TZ`: see **Business rules**.
+  - `STATIC_DIR`: passed as `staticRoot`. Set but missing, or without `index.html` → fails to start.
+- `server.ts` handles SIGTERM and SIGINT: `app.close()`, then exit.
 - Every use case has unit tests, using the real in-memory repositories and a fixed clock. `app.test.ts` covers controllers and error mapping through `inject`.
 
 ### Frontend
 
-- Separate process; talks to the backend only through the HTTP API.
+- Separate workspace; talks to the backend only through the HTTP API.
 - React, React Router (declarative mode), Vite, Tailwind CSS, shadcn/ui. Client-rendered SPA: no server rendering.
 - Build UI from shadcn/ui components. They live in `frontend/src/components/ui/`, are added with the shadcn CLI and may be edited.
 - Server state: TanStack Query with the generated options. No other state library.
-- Generated SDK uses `baseUrl: "/api"`. Spec paths and backend routes have no `/api` prefix.
-- Development: Vite dev server proxies `/api/*` to the backend, stripping `/api`.
-- Production: `vite build`, then a small Node.js server serves `dist/` (unknown non-API paths → `index.html`) and proxies `/api/*` the same way.
+- Generated SDK uses `baseUrl: "/api"`. Spec paths have no `/api` prefix; the backend mounts them under `/api`.
+- Development: Vite dev server proxies `/api/*` to the backend unchanged.
+- Production: `vite build`; the backend serves `dist/` (see **Backend**). No separate frontend server.
+
+### Docker
+
+One container, one process, no external dependencies. Works on any host that runs a Dockerfile; hosting itself is not set up here.
+
+- Root `Dockerfile`, multi-stage, base `node:26-slim` (major matches `mise.toml`).
+  - Build stage: `npm ci`, `vite build`.
+  - Runtime stage: backend production dependencies only; copies `backend/src`, `spec/openapi.yaml` and `frontend/dist`, keeping the repo layout. `USER node`, `CMD ["node", "backend/src/server.ts"]`. No TypeScript build.
+- Image env: `NODE_ENV=production`, `PORT=8080`, `STATIC_DIR` = the copied `frontend/dist`; `EXPOSE 8080`. The host may override `PORT` and sets `ADMIN_TZ`. No `HEALTHCHECK`: hosts probe `/api/health`.
+- `.dockerignore` excludes `node_modules`, `dist`, `.git`.
+- `mise run docker:smoke` (manual, not in `check`: Docker is not pinned): builds the image, runs it with `PORT=8080`, expects 200 from `/` and `/api/health`, removes the container.
 
 ## Constraints
 
