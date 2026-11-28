@@ -33,10 +33,17 @@ The picks live in the URL (`/book?type=&date=&slot=`), replacing the history ent
 
 ### Admin
 
-Single page with both sections below.
+Single page with two sections: **Upcoming bookings** in a wide column and **Event types** in a narrow one beside it. On narrow screens the event types go below.
 
-- **Upcoming bookings**: bookings that have not ended, earliest first: event type title, guest email, name, notes, booked slot (start and duration), created date and time.
-- **Event types**: list, create, edit and delete the event types offered to guests.
+- **Upcoming bookings**: bookings that have not ended, earliest first, grouped by local date under a heading ("Today", "Tomorrow", else weekday and date). Each shows the local start and end time, the event type title and duration from the booking's snapshot, guest name and email, notes in full, and the created date and time. A booking that has already started is marked "In progress". None → "Nothing booked yet".
+- **Event types**: cards in the server's order, each with title, duration, description (cut to three lines), and Edit and Delete buttons. An "Add event type" button sits above the cards. None → a note that guests cannot book until one is added.
+  - Create and edit: the card, or the "Add event type" button, turns into a form in place: title, description, and duration from a dropdown of 15 minutes to 4 hours in 15-minute steps (default 30 minutes). Title and description show character counters. Field errors per **Input limits** appear after the first submit, then update as the Admin types.
+  - Delete: the card asks "Delete this event type? Existing bookings keep their details." with Delete and Keep.
+  - Saves and deletes wait for the server; the list does not change before it answers. The form or the question stays open, showing "Saving…" or "Deleting…", and closes on success. Meanwhile the other Add, Edit and Delete buttons are disabled. Only one form or question is open at a time.
+
+On error: `invalid_input` → show it in the form; `event_type_not_found` on save → close the form, say the event type no longer exists and refresh the list; `event_type_not_found` on delete → treat as deleted; anything else, including network failure → show a generic error in the form or the question and keep the entered values.
+
+While a section loads it shows placeholders. If it fails to load, it shows an error with "Retry"; the other section is unaffected.
 
 ## Business rules
 
