@@ -76,3 +76,74 @@ op slotsList(@path id: string, @query from: utcDateTime, @query to: utcDateTime)
   | Slot[]
   | InvalidInput
   | EventTypeNotFound;
+
+/** What a Guest sends to book a Slot. */
+model BookingInput {
+  eventTypeId: string;
+
+  /** Must be the start of one of the Event type's bookable Slots. */
+  startsAt: utcDateTime;
+
+  @maxLength(254)
+  @format("email")
+  email: string;
+
+  @minLength(1)
+  @maxLength(100)
+  name: string;
+
+  @maxLength(1000)
+  notes?: string;
+}
+
+/** A Slot a Guest reserved. `eventType` is a snapshot taken at booking time. */
+model Booking {
+  /** Server-generated UUID. */
+  id: string;
+
+  eventType: BookedEventType;
+  startsAt: utcDateTime;
+  endsAt: utcDateTime;
+  email: string;
+  name: string;
+  notes?: string;
+  createdAt: utcDateTime;
+}
+
+/** The Event type as it was when the Slot was booked. */
+model BookedEventType {
+  id: string;
+  title: string;
+  durationMinutes: int32;
+}
+
+@error
+model InvalidSlot {
+  @statusCode _: 422;
+  code: "invalid_slot";
+  message: string;
+}
+
+@error
+model SlotTaken {
+  @statusCode _: 409;
+  code: "slot_taken";
+  message: string;
+}
+
+/**
+ * Books a Slot. The Event type must exist, `startsAt` must start one of its Slots in the Booking
+ * window and Working hours, and the Slot must overlap no Booking of any Event type.
+ */
+@route("/bookings")
+@operationId("bookingsCreate")
+@post
+op bookingsCreate(@body body: BookingInput):
+  | {
+      @statusCode _: 201;
+      @body body: Booking;
+    }
+  | InvalidInput
+  | EventTypeNotFound
+  | InvalidSlot
+  | SlotTaken;

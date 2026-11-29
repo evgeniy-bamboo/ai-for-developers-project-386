@@ -249,6 +249,141 @@ test("slotsList rejects an unknown Event type", async () => {
   assert.equal(response.status, 404);
 });
 
+// --- bookingsCreate -------------------------------------------------------
+
+/** Starts an API with a 30-minute and a 60-minute Event type. */
+async function startWithTwoTypes(t: { after: (fn: () => Promise<void>) => void }) {
+  const seeded = await startApi({
+    seedEventTypes: [
+      { title: "Short", durationMinutes: 30 },
+      { title: "Long", durationMinutes: 60 },
+    ],
+  });
+  t.after(() => seeded.close());
+  const list = await seeded.request("GET", "/api/event-types");
+  assert.ok(Array.isArray(list.body));
+  const ids = new Map<string, string>(
+    list.body.map((eventType: { id: string; title: string }) => [eventType.title, eventType.id]),
+  );
+  const short = ids.get("Short");
+  const long = ids.get("Long");
+  assert.ok(short !== undefined && long !== undefined);
+  const book = (eventTypeId: string, startsAt: string, input: Record<string, unknown> = {}) =>
+    seeded.request("POST", "/api/bookings", {
+      eventTypeId,
+      startsAt,
+      email: "ada@example.com",
+      name: "Ada",
+      ...input,
+    });
+  return { ...seeded, short, long, book };
+}
+
+test("bookingsCreate books a Slot", async (t) => {
+  const { book, short } = await startWithTwoTypes(t);
+
+  const response = await book(short, "2026-06-02T10:00:00Z", {
+    email: "Ada@Example.com",
+    name: " Ada ",
+    notes: "About engines",
+  });
+
+  assert.equal(response.status, 201);
+  assert.ok(typeof response.body === "object" && response.body !== null && "id" in response.body);
+  const { id: _id, ...booking } = response.body;
+  assert.deepEqual(booking, {
+    eventType: { id: short, title: "Short", durationMinutes: 30 },
+    startsAt: "2026-06-02T10:00:00Z",
+    endsAt: "2026-06-02T10:30:00Z",
+    email: "Ada@Example.com",
+    name: "Ada",
+    notes: "About engines",
+    createdAt: now.toString(),
+  });
+});
+
+test("bookingsCreate rejects 30 min at 10:30 inside 60 min at 10:00", async (t) => {
+  const { book, short, long } = await startWithTwoTypes(t);
+  assert.equal((await book(long, "2026-06-02T10:00:00Z")).status, 201);
+
+  assert.equal((await book(short, "2026-06-02T10:30:00Z")).status, 409);
+});
+
+test("bookingsCreate rejects 60 min at 10:00 over 30 min at 10:30", async (t) => {
+  const { book, short, long } = await startWithTwoTypes(t);
+  assert.equal((await book(short, "2026-06-02T10:30:00Z")).status, 201);
+
+  assert.equal((await book(long, "2026-06-02T10:00:00Z")).status, 409);
+});
+
+test("bookingsCreate books back-to-back: 10:00–11:00, then 11:00", async (t) => {
+  const { book, short, long } = await startWithTwoTypes(t);
+  assert.equal((await book(long, "2026-06-02T10:00:00Z")).status, 201);
+
+  assert.equal((await book(short, "2026-06-02T11:00:00Z")).status, 201);
+});
+
+test("bookingsCreate books exactly one of two simultaneous requests for one Slot", async (t) => {
+  const { book, short } = await startWithTwoTypes(t);
+
+  const responses = await Promise.all([
+    book(short, "2026-06-02T10:00:00Z"),
+    book(short, "2026-06-02T10:00:00Z"),
+  ]);
+
+  assert.deepEqual(
+    responses.map(({ status }) => status).toSorted((a, b) => a - b),
+    [201, 409],
+  );
+});
+
+test("a Booking of one Event type blocks the Slots of another in slotsList", async (t) => {
+  const { book, request, short, long } = await startWithTwoTypes(t);
+  assert.equal((await book(long, "2026-06-02T10:00:00Z")).status, 201);
+  const range = new URLSearchParams({ from: "2026-06-02T09:00:00Z", to: "2026-06-02T12:00:00Z" });
+
+  const response = await request("GET", `/api/event-types/${short}/slots?${range}`);
+
+  assert.equal(response.status, 200);
+  assert.ok(Array.isArray(response.body));
+  assert.deepEqual(
+    response.body.map(({ startsAt }: { startsAt: string }) => startsAt.slice(11, 16)),
+    ["09:00", "09:15", "09:30", "11:00", "11:15", "11:30", "11:45"],
+  );
+});
+
+for (const [why, input] of [
+  ["a malformed email", { email: "ada" }],
+  ["a blank name", { name: "  " }],
+  ["notes over 1000 characters", { notes: "a".repeat(1001) }],
+  ["a malformed start", { startsAt: "tomorrow" }],
+  ["a missing name", { name: undefined }],
+] as const) {
+  test(`bookingsCreate rejects ${why}`, async (t) => {
+    const { book, short } = await startWithTwoTypes(t);
+
+    assert.equal((await book(short, "2026-06-02T10:00:00Z", input)).status, 400);
+  });
+}
+
+test("bookingsCreate rejects an unknown Event type", async (t) => {
+  const { book } = await startWithTwoTypes(t);
+
+  assert.equal((await book("no-such-id", "2026-06-02T10:00:00Z")).status, 404);
+});
+
+for (const [why, startsAt] of [
+  ["outside the Booking window", "2026-06-01T10:00:00Z"],
+  ["outside Working hours", "2026-06-02T08:00:00Z"],
+  ["off the slot grid", "2026-06-02T10:05:00Z"],
+] as const) {
+  test(`bookingsCreate rejects a start ${why}`, async (t) => {
+    const { book, short } = await startWithTwoTypes(t);
+
+    assert.equal((await book(short, startsAt)).status, 422);
+  });
+}
+
 // --- Static frontend (staticRoot given) ------------------------------------
 
 const staticRoot = await mkdtemp(join(tmpdir(), "call-calendar-static-"));

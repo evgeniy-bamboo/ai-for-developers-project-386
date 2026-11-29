@@ -2,9 +2,13 @@
 
 import type { RouteHandler } from 'fastify';
 
-import type { EventTypesListResponses, HealthCheckResponses, SlotsListData, SlotsListErrors, SlotsListResponses } from './types.gen.ts';
+import type { BookingsCreateData, BookingsCreateErrors, BookingsCreateResponses, EventTypesListResponses, HealthCheckResponses, SlotsListData, SlotsListErrors, SlotsListResponses } from './types.gen.ts';
 
 export type RouteHandlers = {
+    bookingsCreate: RouteHandler<{
+        Body: BookingsCreateData['body'];
+        Reply: BookingsCreateErrors & BookingsCreateResponses;
+    }>;
     eventTypesList: RouteHandler<{
         Reply: EventTypesListResponses;
     }>;
