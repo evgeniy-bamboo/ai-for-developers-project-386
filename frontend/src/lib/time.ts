@@ -7,6 +7,18 @@ export function localDateKey(date: Date): string {
   return `${date.getFullYear()}-${month}-${day}`;
 }
 
+/** Items by the local date of their start (`YYYY-MM-DD`), each date in the given order. */
+export function groupByLocalDate<T extends { startsAt: string }>(items: T[]): Map<string, T[]> {
+  const byDate = new Map<string, T[]>();
+  for (const item of items) {
+    const key = localDateKey(new Date(item.startsAt));
+    const group = byDate.get(key);
+    if (group) group.push(item);
+    else byDate.set(key, [item]);
+  }
+  return byDate;
+}
+
 /** Local midnight of a `YYYY-MM-DD` key. */
 export function keyToDate(key: string): Date {
   const [year = 0, month = 1, day = 1] = key.split("-").map(Number);
