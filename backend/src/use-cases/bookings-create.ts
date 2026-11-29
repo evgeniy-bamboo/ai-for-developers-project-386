@@ -1,6 +1,6 @@
 import { parseBookingInput, toBookingResponse } from "../domain/bookings.ts";
 import type { Clock } from "../domain/clock.ts";
-import { DomainError } from "../domain/errors.ts";
+import { DomainError, eventTypeNotFound } from "../domain/errors.ts";
 import { slotGrid } from "../domain/slots.ts";
 import type { Booking, BookingInput } from "../generated/types.gen.ts";
 import type { BookingRepository } from "../repositories/bookings.ts";
@@ -21,7 +21,7 @@ export function makeBookingsCreate({
     const { eventTypeId, startsAt, ...guest } = parseBookingInput(input);
     const eventType = await eventTypes.get(eventTypeId);
     if (eventType === undefined) {
-      throw new DomainError("event_type_not_found", "Event type not found");
+      throw eventTypeNotFound();
     }
 
     const now = clock();

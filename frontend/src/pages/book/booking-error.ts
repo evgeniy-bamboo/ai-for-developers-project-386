@@ -1,6 +1,8 @@
 // What the booking page does when booking fails. README → User flows → Guest: book a call.
+import type { BookingsCreateError } from "../../generated/types.gen.ts";
+import { isApiError } from "../../lib/api-error.ts";
 
-type NoticeCode = "slot_taken" | "invalid_slot" | "event_type_not_found";
+type NoticeCode = Exclude<BookingsCreateError["code"], "invalid_input">;
 
 /** A message above the sections about a pick that no longer holds. */
 export type Notice = { code: NoticeCode; text: string };
@@ -19,11 +21,6 @@ type Recovery =
   | { action: "reopen-date-time" | "reopen-event-types"; notice: Notice }
   | { action: "keep-form"; formError: string };
 
-/** The SDK throws the parsed error body, `{ code, message }`, or a `TypeError` on network failure. */
-function isApiError(error: unknown): error is { code: unknown; message: unknown } {
-  return typeof error === "object" && error !== null && "code" in error && "message" in error;
-}
-
 /** How to recover from a failed booking. The Guest's details are kept in every case. */
 export function recoverFrom(error: unknown): Recovery {
   const generic = {
@@ -38,11 +35,9 @@ export function recoverFrom(error: unknown): Recovery {
     case "event_type_not_found":
       return { action: "reopen-event-types", notice: noticeOf(error.code) };
     case "invalid_input":
-      return {
-        action: "keep-form",
-        formError: `Please check your details: ${String(error.message)}`,
-      };
+      return { action: "keep-form", formError: `Please check your details: ${error.message}` };
     default:
+      // An undeclared code, such as `internal_error`.
       return generic;
   }
 }

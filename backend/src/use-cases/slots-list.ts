@@ -1,5 +1,5 @@
 import type { Clock } from "../domain/clock.ts";
-import { DomainError } from "../domain/errors.ts";
+import { DomainError, eventTypeNotFound } from "../domain/errors.ts";
 import { overlaps, parseInstant, slotGrid } from "../domain/slots.ts";
 import type { SlotsListData, SlotsListResponse } from "../generated/types.gen.ts";
 import type { BookingRepository } from "../repositories/bookings.ts";
@@ -28,7 +28,7 @@ export function makeSlotsList({
     }
     const eventType = await eventTypes.get(id);
     if (eventType === undefined) {
-      throw new DomainError("event_type_not_found", "Event type not found");
+      throw eventTypeNotFound();
     }
 
     const now = clock();

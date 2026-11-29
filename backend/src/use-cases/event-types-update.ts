@@ -1,4 +1,4 @@
-import { DomainError } from "../domain/errors.ts";
+import { eventTypeNotFound } from "../domain/errors.ts";
 import { parseEventTypeInput } from "../domain/event-types.ts";
 import type { EventType, EventTypesUpdateData } from "../generated/types.gen.ts";
 import type { EventTypeRepository } from "../repositories/event-types.ts";
@@ -13,7 +13,7 @@ export function makeEventTypesUpdate({ eventTypes }: { eventTypes: EventTypeRepo
   }): Promise<EventType> => {
     const eventType = { ...parseEventTypeInput(input), id };
     if (!(await eventTypes.update(eventType))) {
-      throw new DomainError("event_type_not_found", "Event type not found");
+      throw eventTypeNotFound();
     }
     return eventType;
   };

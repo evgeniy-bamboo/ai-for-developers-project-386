@@ -6,13 +6,12 @@ import {
   slotsListOptions,
 } from "@/generated/@tanstack/react-query.gen.ts";
 import type { Booking } from "@/generated/types.gen.ts";
-import { keyToDate } from "@/lib/time.ts";
+import { groupByLocalDate, keyToDate } from "@/lib/time.ts";
 import { noticeOf, recoverFrom } from "./booking-error.ts";
 import type { Notice } from "./booking-error.ts";
 import { toBookingInput } from "./details.ts";
 import type { Details } from "./details.ts";
 import { resolvePicks } from "./picks.ts";
-import { groupSlotsByLocalDate } from "./slots.ts";
 import { useUrlStore } from "./use-url-store.ts";
 
 const calendarDays = 16;
@@ -49,7 +48,7 @@ export function useBookingFlow() {
     }),
     enabled: type !== undefined,
   });
-  const slotsByDate = useMemo(() => slots.data && groupSlotsByLocalDate(slots.data), [slots.data]);
+  const slotsByDate = useMemo(() => slots.data && groupByLocalDate(slots.data), [slots.data]);
   const { picks, slot, typeGone } = resolvePicks({
     picks: store.picks,
     eventTypes: eventTypes.data,

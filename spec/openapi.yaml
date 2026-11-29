@@ -274,7 +274,7 @@ components:
         email:
           type: string
           maxLength: 254
-          format: email
+          description: 'Trimmed, then its format is checked. No `format: email`: it would refuse the untrimmed value.'
         name:
           type: string
           minLength: 1

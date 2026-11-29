@@ -39,6 +39,9 @@ export type BookingInput = {
      * Must be the start of one of the Event type's bookable Slots.
      */
     startsAt: string;
+    /**
+     * Trimmed, then its format is checked. No `format: email`: it would refuse the untrimmed value.
+     */
     email: string;
     name: string;
     notes?: string;

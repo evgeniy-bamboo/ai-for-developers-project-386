@@ -395,6 +395,24 @@ test("bookingsCreate books a Slot", async (t) => {
   });
 });
 
+test("bookingsCreate trims the email before checking its format", async (t) => {
+  const { book, short } = await startWithTwoTypes(t);
+
+  const response = await book(short, "2026-06-02T10:00:00Z", { email: " ada@example.com " });
+
+  assert.equal(response.status, 201);
+  assert.partialDeepStrictEqual(response.body, { email: "ada@example.com" });
+});
+
+test("bookingsCreate accepts an email with no dot in the domain", async (t) => {
+  const { book, short } = await startWithTwoTypes(t);
+
+  const response = await book(short, "2026-06-02T10:00:00Z", { email: "a@b" });
+
+  assert.equal(response.status, 201);
+  assert.partialDeepStrictEqual(response.body, { email: "a@b" });
+});
+
 test("bookingsCreate rejects 30 min at 10:30 inside 60 min at 10:00", async (t) => {
   const { book, short, long } = await startWithTwoTypes(t);
   assert.equal((await book(long, "2026-06-02T10:00:00Z")).status, 201);
