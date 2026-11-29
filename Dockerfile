@@ -8,6 +8,7 @@ COPY package.json package-lock.json tsconfig.base.json ./
 COPY spec/package.json spec/
 COPY backend/package.json backend/
 COPY frontend/package.json frontend/
+COPY e2e/package.json e2e/
 RUN npm ci --workspace frontend
 COPY frontend frontend
 RUN npm run build --workspace frontend
@@ -19,6 +20,7 @@ COPY package.json package-lock.json ./
 COPY spec/package.json spec/
 COPY backend/package.json backend/
 COPY frontend/package.json frontend/
+COPY e2e/package.json e2e/
 RUN npm ci --omit=dev --workspace backend && npm cache clean --force
 # Node runs the TypeScript sources directly; the repo layout is kept, because
 # app.ts reads ../../spec/openapi.yaml.

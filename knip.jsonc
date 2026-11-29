@@ -10,6 +10,8 @@
       "entry": ["src/index.css", "src/**/*.test.ts"],
       "project": ["src/**/*.{ts,tsx,css}"],
     },
+    // The Playwright plugin adds the config and *.spec.ts.
+    "e2e": { "entry": ["*.test.ts"], "project": ["*.ts"] },
     // Imported by main.tsp and tspconfig.yaml, which Knip cannot read.
     "spec": { "ignoreDependencies": ["@typespec/*"] },
   },
