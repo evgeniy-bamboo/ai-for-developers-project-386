@@ -33,6 +33,29 @@ test("the app starts with the seeded Event types", async (t) => {
   );
 });
 
+test("the app lists Slots by its clock and time zone", async (t) => {
+  // Monday 22:30 UTC is Tuesday 07:30 in Tokyo, so tomorrow there is Wednesday.
+  const app = await buildApp({
+    clock: () => Temporal.Instant.from("2026-06-01T22:30:00Z"),
+    timeZone: "Asia/Tokyo",
+    seedEventTypes: [{ title: "Call", durationMinutes: 30 }],
+  });
+  t.after(() => app.close());
+  const [eventType] = (await app.inject({ method: "GET", url: "/api/event-types" })).json();
+
+  const response = await app.inject({
+    method: "GET",
+    url: `/api/event-types/${eventType.id}/slots`,
+    query: { from: "2026-06-01T00:00:00Z", to: "2026-06-04T00:00:00Z" },
+  });
+
+  assert.equal(response.statusCode, 200);
+  assert.deepEqual(response.json().at(0), {
+    startsAt: "2026-06-03T00:00:00Z",
+    endsAt: "2026-06-03T00:30:00Z",
+  });
+});
+
 test("the app refuses to start with an invalid seed", async () => {
   await assert.rejects(
     buildApp({ seedEventTypes: [{ title: " ", durationMinutes: 30 }] }),

@@ -5,6 +5,7 @@ import type { FastifyServerOptions } from "fastify";
 import { fastifyOpenapiGlue } from "fastify-openapi-glue";
 import { makeEventTypesListController } from "./controllers/event-types.ts";
 import { healthCheck } from "./controllers/health.ts";
+import { makeSlotsListController } from "./controllers/slots.ts";
 import { systemClock } from "./domain/clock.ts";
 import type { Clock } from "./domain/clock.ts";
 import { DomainError } from "./domain/errors.ts";
@@ -12,9 +13,11 @@ import type { DomainErrorCode } from "./domain/errors.ts";
 import { seedEventTypes as defaultSeedEventTypes } from "./domain/event-types.ts";
 import type { EventTypeData } from "./domain/event-types.ts";
 import type { RouteHandlers } from "./generated/fastify.gen.ts";
+import { makeBookingRepository } from "./repositories/bookings.ts";
 import { makeEventTypeRepository } from "./repositories/event-types.ts";
 import { makeEventTypesCreate } from "./use-cases/event-types-create.ts";
 import { makeEventTypesList } from "./use-cases/event-types-list.ts";
+import { makeSlotsList } from "./use-cases/slots-list.ts";
 
 const specification = join(import.meta.dirname, "../../spec/openapi.yaml");
 
@@ -46,18 +49,18 @@ type AppOptions = FastifyServerOptions & {
   staticRoot?: string;
 };
 
-// The use cases that take the clock and the time zone come in later tickets;
-// drop the `_` once each option is used.
 export async function buildApp({
-  clock: _clock = systemClock,
-  timeZone: _timeZone = "UTC",
+  clock = systemClock,
+  timeZone = "UTC",
   seedEventTypes = defaultSeedEventTypes,
   staticRoot,
   ...fastifyOptions
 }: AppOptions = {}) {
   const eventTypes = makeEventTypeRepository();
+  const bookings = makeBookingRepository();
   const eventTypesCreate = makeEventTypesCreate({ eventTypes });
   const eventTypesList = makeEventTypesList({ eventTypes });
+  const slotsList = makeSlotsList({ eventTypes, bookings, clock, timeZone });
   // Through the use case, so the seeds are validated like any other input.
   for (const seed of seedEventTypes) await eventTypesCreate(seed);
 
@@ -65,6 +68,7 @@ export async function buildApp({
   const serviceHandlers: RouteHandlers = {
     healthCheck,
     eventTypesList: makeEventTypesListController(eventTypesList),
+    slotsList: makeSlotsListController(slotsList),
   };
 
   app.setErrorHandler((error, request, reply) => {
