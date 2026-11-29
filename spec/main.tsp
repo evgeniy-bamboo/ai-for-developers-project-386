@@ -107,8 +107,8 @@ model BookingInput {
   /** Must be the start of one of the Event type's bookable Slots. */
   startsAt: utcDateTime;
 
+  /** Trimmed, then its format is checked. No `format: email`: it would refuse the untrimmed value. */
   @maxLength(254)
-  @format("email")
   email: string;
 
   @minLength(1)
