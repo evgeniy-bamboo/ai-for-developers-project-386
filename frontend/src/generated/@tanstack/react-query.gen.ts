@@ -3,8 +3,8 @@
 import { type DefaultError, queryOptions, type UseMutationOptions } from '@tanstack/react-query';
 
 import { client } from '../client.gen.ts';
-import { bookingsCreate, eventTypesList, healthCheck, type Options, slotsList } from '../sdk.gen.ts';
-import type { BookingsCreateData, BookingsCreateError, BookingsCreateResponse, EventTypesListData, EventTypesListResponse, HealthCheckData, HealthCheckResponse, SlotsListData, SlotsListError, SlotsListResponse } from '../types.gen.ts';
+import { bookingsCreate, eventTypesCreate, eventTypesDelete, eventTypesList, eventTypesUpdate, healthCheck, type Options, slotsList } from '../sdk.gen.ts';
+import type { BookingsCreateData, BookingsCreateError, BookingsCreateResponse, EventTypesCreateData, EventTypesCreateError, EventTypesCreateResponse, EventTypesDeleteData, EventTypesDeleteError, EventTypesDeleteResponse, EventTypesListData, EventTypesListResponse, EventTypesUpdateData, EventTypesUpdateError, EventTypesUpdateResponse, HealthCheckData, HealthCheckResponse, SlotsListData, SlotsListError, SlotsListResponse } from '../types.gen.ts';
 
 /**
  * Books a Slot. The Event type must exist, `startsAt` must start one of its Slots in the Booking
@@ -74,6 +74,54 @@ export const eventTypesListOptions = (options?: Options<EventTypesListData>) => 
     },
     queryKey: eventTypesListQueryKey(options)
 });
+
+export const eventTypesCreateMutation = (options?: Partial<Options<EventTypesCreateData>>): UseMutationOptions<EventTypesCreateResponse, EventTypesCreateError, Options<EventTypesCreateData>> => {
+    const mutationOptions: UseMutationOptions<EventTypesCreateResponse, EventTypesCreateError, Options<EventTypesCreateData>> = {
+        mutationFn: async (fnOptions) => {
+            const { data } = await eventTypesCreate({
+                ...options,
+                ...fnOptions,
+                throwOnError: true
+            });
+            return data;
+        }
+    };
+    return mutationOptions;
+};
+
+/**
+ * Bookings of the deleted Event type keep their snapshot.
+ */
+export const eventTypesDeleteMutation = (options?: Partial<Options<EventTypesDeleteData>>): UseMutationOptions<EventTypesDeleteResponse, EventTypesDeleteError, Options<EventTypesDeleteData>> => {
+    const mutationOptions: UseMutationOptions<EventTypesDeleteResponse, EventTypesDeleteError, Options<EventTypesDeleteData>> = {
+        mutationFn: async (fnOptions) => {
+            const { data } = await eventTypesDelete({
+                ...options,
+                ...fnOptions,
+                throwOnError: true
+            });
+            return data;
+        }
+    };
+    return mutationOptions;
+};
+
+/**
+ * Replaces the whole Event type: an omitted `description` is cleared. Bookings keep their snapshot.
+ */
+export const eventTypesUpdateMutation = (options?: Partial<Options<EventTypesUpdateData>>): UseMutationOptions<EventTypesUpdateResponse, EventTypesUpdateError, Options<EventTypesUpdateData>> => {
+    const mutationOptions: UseMutationOptions<EventTypesUpdateResponse, EventTypesUpdateError, Options<EventTypesUpdateData>> = {
+        mutationFn: async (fnOptions) => {
+            const { data } = await eventTypesUpdate({
+                ...options,
+                ...fnOptions,
+                throwOnError: true
+            });
+            return data;
+        }
+    };
+    return mutationOptions;
+};
 
 export const slotsListQueryKey = (options: Options<SlotsListData>) => createQueryKey('slotsList', options);
 

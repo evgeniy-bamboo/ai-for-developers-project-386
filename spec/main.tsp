@@ -45,6 +45,29 @@ model EventType {
 @get
 op eventTypesList(): EventType[];
 
+@route("/event-types")
+@operationId("eventTypesCreate")
+@post
+op eventTypesCreate(@body body: EventTypeInput): {
+  @statusCode _: 201;
+  @body body: EventType;
+} | InvalidInput;
+
+/** Replaces the whole Event type: an omitted `description` is cleared. Bookings keep their snapshot. */
+@route("/event-types/{id}")
+@operationId("eventTypesUpdate")
+@put
+op eventTypesUpdate(@path id: string, @body body: EventTypeInput):
+  | EventType
+  | InvalidInput
+  | EventTypeNotFound;
+
+/** Bookings of the deleted Event type keep their snapshot. */
+@route("/event-types/{id}")
+@operationId("eventTypesDelete")
+@delete
+op eventTypesDelete(@path id: string): NoContentResponse | EventTypeNotFound;
+
 /** A bookable time: an Event type's duration from `startsAt`. */
 model Slot {
   startsAt: utcDateTime;

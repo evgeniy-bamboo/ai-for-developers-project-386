@@ -157,6 +157,89 @@ export type EventTypesListResponses = {
 
 export type EventTypesListResponse = EventTypesListResponses[keyof EventTypesListResponses];
 
+export type EventTypesCreateData = {
+    body: EventTypeInput;
+    path?: never;
+    query?: never;
+    url: '/event-types';
+};
+
+export type EventTypesCreateErrors = {
+    /**
+     * The server could not understand the request due to invalid syntax.
+     */
+    400: InvalidInput;
+};
+
+export type EventTypesCreateError = EventTypesCreateErrors[keyof EventTypesCreateErrors];
+
+export type EventTypesCreateResponses = {
+    /**
+     * The request has succeeded and a new resource has been created as a result.
+     */
+    201: EventType;
+};
+
+export type EventTypesCreateResponse = EventTypesCreateResponses[keyof EventTypesCreateResponses];
+
+export type EventTypesDeleteData = {
+    body?: never;
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/event-types/{id}';
+};
+
+export type EventTypesDeleteErrors = {
+    /**
+     * The server cannot find the requested resource.
+     */
+    404: EventTypeNotFound;
+};
+
+export type EventTypesDeleteError = EventTypesDeleteErrors[keyof EventTypesDeleteErrors];
+
+export type EventTypesDeleteResponses = {
+    /**
+     * There is no content to send for this request, but the headers may be useful.
+     */
+    204: void;
+};
+
+export type EventTypesDeleteResponse = EventTypesDeleteResponses[keyof EventTypesDeleteResponses];
+
+export type EventTypesUpdateData = {
+    body: EventTypeInput;
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/event-types/{id}';
+};
+
+export type EventTypesUpdateErrors = {
+    /**
+     * The server could not understand the request due to invalid syntax.
+     */
+    400: InvalidInput;
+    /**
+     * The server cannot find the requested resource.
+     */
+    404: EventTypeNotFound;
+};
+
+export type EventTypesUpdateError = EventTypesUpdateErrors[keyof EventTypesUpdateErrors];
+
+export type EventTypesUpdateResponses = {
+    /**
+     * The request has succeeded.
+     */
+    200: EventType;
+};
+
+export type EventTypesUpdateResponse = EventTypesUpdateResponses[keyof EventTypesUpdateResponses];
+
 export type SlotsListData = {
     body?: never;
     path: {

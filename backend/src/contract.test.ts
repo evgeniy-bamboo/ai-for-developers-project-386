@@ -185,6 +185,99 @@ test("eventTypesList returns the Event types by duration, then title", async (t)
   );
 });
 
+// --- eventTypesCreate, eventTypesUpdate, eventTypesDelete ------------------
+
+test("eventTypesCreate returns the new Event type, which the list then shows", async (t) => {
+  const own = await startApi();
+  t.after(() => own.close());
+
+  const created = await own.request("POST", "/api/event-types", {
+    title: " Consultation ",
+    description: "One question.",
+    durationMinutes: 45,
+  });
+
+  assert.equal(created.status, 201);
+  assert.ok(typeof created.body === "object" && created.body !== null && "id" in created.body);
+  assert.deepEqual(created.body, {
+    id: created.body.id,
+    title: "Consultation",
+    description: "One question.",
+    durationMinutes: 45,
+  });
+  assert.deepEqual((await own.request("GET", "/api/event-types")).body, [created.body]);
+});
+
+test("eventTypesCreate rejects input the schema or the rules refuse", async () => {
+  for (const body of [
+    { title: "Call", durationMinutes: 20 },
+    { title: "  ", durationMinutes: 30 },
+    { title: "Call" },
+    { title: "a".repeat(101), durationMinutes: 30 },
+  ]) {
+    const response = await api.request("POST", "/api/event-types", body);
+
+    assert.equal(response.status, 400, JSON.stringify(body));
+  }
+});
+
+/** Starts an API with one Event type that has a description. */
+async function startWithDescribedType(t: { after: (fn: () => Promise<void>) => void }) {
+  const own = await startApi({
+    seedEventTypes: [{ title: "Call", description: "A chat.", durationMinutes: 60 }],
+  });
+  t.after(() => own.close());
+  const list = await own.request("GET", "/api/event-types");
+  assert.ok(Array.isArray(list.body));
+  const [id]: unknown[] = list.body.map((eventType: { id: string }) => eventType.id);
+  assert.ok(typeof id === "string");
+  return { ...own, id };
+}
+
+test("eventTypesUpdate replaces the whole Event type, clearing an omitted description", async (t) => {
+  const { request, id } = await startWithDescribedType(t);
+
+  const response = await request("PUT", `/api/event-types/${id}`, {
+    title: "Review",
+    durationMinutes: 90,
+  });
+
+  assert.equal(response.status, 200);
+  assert.deepEqual(response.body, { id, title: "Review", durationMinutes: 90 });
+  assert.deepEqual((await request("GET", "/api/event-types")).body, [response.body]);
+});
+
+test("eventTypesUpdate rejects invalid input", async (t) => {
+  const { request, id } = await startWithDescribedType(t);
+
+  const response = await request("PUT", `/api/event-types/${id}`, {
+    title: "Review",
+    durationMinutes: 300,
+  });
+
+  assert.equal(response.status, 400);
+});
+
+test("eventTypesUpdate rejects an unknown Event type", async () => {
+  const response = await api.request("PUT", "/api/event-types/no-such-id", {
+    title: "Review",
+    durationMinutes: 30,
+  });
+
+  assert.equal(response.status, 404);
+});
+
+test("eventTypesDelete removes the Event type, and a second delete finds nothing", async (t) => {
+  const { request, id } = await startWithDescribedType(t);
+
+  const deleted = await request("DELETE", `/api/event-types/${id}`);
+  const again = await request("DELETE", `/api/event-types/${id}`);
+
+  assert.equal(deleted.status, 204);
+  assert.deepEqual((await request("GET", "/api/event-types")).body, []);
+  assert.equal(again.status, 404);
+});
+
 // --- slotsList ------------------------------------------------------------
 
 /** Starts an API with one Event type and returns it with the API. */
