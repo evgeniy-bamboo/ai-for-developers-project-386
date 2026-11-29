@@ -3,7 +3,12 @@ import { fastifyStatic } from "@fastify/static";
 import Fastify from "fastify";
 import type { FastifyServerOptions } from "fastify";
 import { fastifyOpenapiGlue } from "fastify-openapi-glue";
-import { makeEventTypesListController } from "./controllers/event-types.ts";
+import {
+  makeEventTypesCreateController,
+  makeEventTypesDeleteController,
+  makeEventTypesListController,
+  makeEventTypesUpdateController,
+} from "./controllers/event-types.ts";
 import { healthCheck } from "./controllers/health.ts";
 import { makeSlotsListController } from "./controllers/slots.ts";
 import { systemClock } from "./domain/clock.ts";
@@ -16,7 +21,9 @@ import type { RouteHandlers } from "./generated/fastify.gen.ts";
 import { makeBookingRepository } from "./repositories/bookings.ts";
 import { makeEventTypeRepository } from "./repositories/event-types.ts";
 import { makeEventTypesCreate } from "./use-cases/event-types-create.ts";
+import { makeEventTypesDelete } from "./use-cases/event-types-delete.ts";
 import { makeEventTypesList } from "./use-cases/event-types-list.ts";
+import { makeEventTypesUpdate } from "./use-cases/event-types-update.ts";
 import { makeSlotsList } from "./use-cases/slots-list.ts";
 
 const specification = join(import.meta.dirname, "../../spec/openapi.yaml");
@@ -60,6 +67,8 @@ export async function buildApp({
   const bookings = makeBookingRepository();
   const eventTypesCreate = makeEventTypesCreate({ eventTypes });
   const eventTypesList = makeEventTypesList({ eventTypes });
+  const eventTypesUpdate = makeEventTypesUpdate({ eventTypes });
+  const eventTypesDelete = makeEventTypesDelete({ eventTypes });
   const slotsList = makeSlotsList({ eventTypes, bookings, clock, timeZone });
   // Through the use case, so the seeds are validated like any other input.
   for (const seed of seedEventTypes) await eventTypesCreate(seed);
@@ -68,6 +77,9 @@ export async function buildApp({
   const serviceHandlers: RouteHandlers = {
     healthCheck,
     eventTypesList: makeEventTypesListController(eventTypesList),
+    eventTypesCreate: makeEventTypesCreateController(eventTypesCreate),
+    eventTypesUpdate: makeEventTypesUpdateController(eventTypesUpdate),
+    eventTypesDelete: makeEventTypesDeleteController(eventTypesDelete),
     slotsList: makeSlotsListController(slotsList),
   };
 
