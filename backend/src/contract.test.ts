@@ -151,6 +151,39 @@ test("healthCheck reports ok", async () => {
   assert.deepEqual(response.body, { status: "ok" });
 });
 
+// --- eventTypesList -------------------------------------------------------
+
+test("eventTypesList returns no Event types when none exist", async () => {
+  const response = await api.request("GET", "/api/event-types");
+
+  assert.equal(response.status, 200);
+  assert.deepEqual(response.body, []);
+});
+
+test("eventTypesList returns the Event types by duration, then title", async (t) => {
+  const seeded = await startApi({
+    seedEventTypes: [
+      { title: "Deep dive", description: "An hour on one topic.", durationMinutes: 60 },
+      { title: "Review", durationMinutes: 15 },
+      { title: "Intro call", durationMinutes: 15 },
+    ],
+  });
+  t.after(() => seeded.close());
+
+  const response = await seeded.request("GET", "/api/event-types");
+
+  assert.equal(response.status, 200);
+  assert.ok(Array.isArray(response.body));
+  assert.deepEqual(
+    response.body.map(({ id: _id, ...rest }: { id: string }) => rest),
+    [
+      { title: "Intro call", durationMinutes: 15 },
+      { title: "Review", durationMinutes: 15 },
+      { title: "Deep dive", description: "An hour on one topic.", durationMinutes: 60 },
+    ],
+  );
+});
+
 // --- Coverage: keep last ---------------------------------------------------
 
 test("contract tests hit every operation and declared status", () => {

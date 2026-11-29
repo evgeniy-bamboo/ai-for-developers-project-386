@@ -4,9 +4,53 @@ export type ClientOptions = {
     baseUrl: `${string}://${string}` | (string & {});
 };
 
+/**
+ * A kind of call the Admin offers to Guests.
+ */
+export type EventType = {
+    /**
+     * Server-generated UUID.
+     */
+    id: string;
+    title: string;
+    description?: string;
+    /**
+     * A multiple of 15.
+     */
+    durationMinutes: number;
+};
+
+/**
+ * What the Admin sends to create or replace an Event type.
+ */
+export type EventTypeInput = {
+    title: string;
+    description?: string;
+    /**
+     * A multiple of 15.
+     */
+    durationMinutes: number;
+};
+
 export type Health = {
     status: 'ok';
 };
+
+export type EventTypesListData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/event-types';
+};
+
+export type EventTypesListResponses = {
+    /**
+     * The request has succeeded.
+     */
+    200: Array<EventType>;
+};
+
+export type EventTypesListResponse = EventTypesListResponses[keyof EventTypesListResponses];
 
 export type HealthCheckData = {
     body?: never;

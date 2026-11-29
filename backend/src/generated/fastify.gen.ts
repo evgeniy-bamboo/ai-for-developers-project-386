@@ -2,9 +2,12 @@
 
 import type { RouteHandler } from 'fastify';
 
-import type { HealthCheckResponses } from './types.gen.ts';
+import type { EventTypesListResponses, HealthCheckResponses } from './types.gen.ts';
 
 export type RouteHandlers = {
+    eventTypesList: RouteHandler<{
+        Reply: EventTypesListResponses;
+    }>;
     healthCheck: RouteHandler<{
         Reply: HealthCheckResponses;
     }>;
