@@ -111,6 +111,8 @@ module.exports = {
   ],
   options: {
     doNotFollow: { path: "node_modules" },
+    // Build output: `check` builds in parallel, so scanning it races the build.
+    exclude: { path: "(^|/)dist/" },
     tsPreCompilationDeps: true,
     // Resolves the "@/" alias.
     tsConfig: { fileName: "frontend/tsconfig.json" },
