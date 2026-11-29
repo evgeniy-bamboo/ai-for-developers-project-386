@@ -3,6 +3,7 @@ import { fastifyStatic } from "@fastify/static";
 import Fastify from "fastify";
 import type { FastifyServerOptions } from "fastify";
 import { fastifyOpenapiGlue } from "fastify-openapi-glue";
+import { makeBookingsCreateController } from "./controllers/bookings.ts";
 import {
   makeEventTypesCreateController,
   makeEventTypesDeleteController,
@@ -20,6 +21,7 @@ import type { EventTypeData } from "./domain/event-types.ts";
 import type { RouteHandlers } from "./generated/fastify.gen.ts";
 import { makeBookingRepository } from "./repositories/bookings.ts";
 import { makeEventTypeRepository } from "./repositories/event-types.ts";
+import { makeBookingsCreate } from "./use-cases/bookings-create.ts";
 import { makeEventTypesCreate } from "./use-cases/event-types-create.ts";
 import { makeEventTypesDelete } from "./use-cases/event-types-delete.ts";
 import { makeEventTypesList } from "./use-cases/event-types-list.ts";
@@ -70,6 +72,7 @@ export async function buildApp({
   const eventTypesUpdate = makeEventTypesUpdate({ eventTypes });
   const eventTypesDelete = makeEventTypesDelete({ eventTypes });
   const slotsList = makeSlotsList({ eventTypes, bookings, clock, timeZone });
+  const bookingsCreate = makeBookingsCreate({ eventTypes, bookings, clock, timeZone });
   // Through the use case, so the seeds are validated like any other input.
   for (const seed of seedEventTypes) await eventTypesCreate(seed);
 
@@ -81,6 +84,7 @@ export async function buildApp({
     eventTypesUpdate: makeEventTypesUpdateController(eventTypesUpdate),
     eventTypesDelete: makeEventTypesDeleteController(eventTypesDelete),
     slotsList: makeSlotsListController(slotsList),
+    bookingsCreate: makeBookingsCreateController(bookingsCreate),
   };
 
   app.setErrorHandler((error, request, reply) => {

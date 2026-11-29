@@ -3,19 +3,20 @@ import { test } from "node:test";
 import { DomainError } from "../domain/errors.ts";
 import { makeBookingRepository } from "../repositories/bookings.ts";
 import { makeEventTypeRepository } from "../repositories/event-types.ts";
+import { makeBookingsCreate } from "./bookings-create.ts";
 import { makeSlotsList } from "./slots-list.ts";
 
 const wideRange = { from: "2026-01-01T00:00:00Z", to: "2027-01-01T00:00:00Z" };
 
 async function setup({ now, timeZone = "UTC" }: { now: string; timeZone?: string }) {
   const eventTypes = makeEventTypeRepository();
-  const slotsList = makeSlotsList({
+  const deps = {
     eventTypes,
     bookings: makeBookingRepository(),
     clock: () => Temporal.Instant.from(now),
     timeZone,
-  });
-  return { eventTypes, slotsList };
+  };
+  return { eventTypes, slotsList: makeSlotsList(deps), bookingsCreate: makeBookingsCreate(deps) };
 }
 
 /** Creates one Event type and lists its Slots, by default over a range wider than the window. */
@@ -177,6 +178,55 @@ test("offers nothing for a range outside the window", async () => {
   });
 
   assert.deepEqual(slots, []);
+});
+
+// --- Bookings ---------------------------------------------------------------
+
+const guest = { email: "ada@example.com", name: "Ada" };
+const tuesdayMorning = { from: "2026-06-02T09:00:00Z", to: "2026-06-02T12:00:00Z" };
+
+test("hides the Slots that overlap a Booking of any Event type, keeping back-to-back ones", async () => {
+  const { eventTypes, slotsList, bookingsCreate } = await setup({ now: "2026-06-01T07:00:00Z" });
+  const call = await eventTypes.create({ title: "Call", durationMinutes: 30 });
+  const long = await eventTypes.create({ title: "Long call", durationMinutes: 60 });
+  await bookingsCreate({ eventTypeId: long.id, startsAt: "2026-06-02T10:00:00Z", ...guest });
+
+  const slots = await slotsList({ id: call.id, ...tuesdayMorning });
+
+  assert.deepEqual(
+    slots.map(({ startsAt }) => startsAt.slice(11, 16)),
+    // 09:45 would end 10:15 and 10:00–10:45 start inside the Booking; 09:30 and 11:00 touch it.
+    ["09:00", "09:15", "09:30", "11:00", "11:15", "11:30", "11:45"],
+  );
+});
+
+test("hides a longer Slot that would cover a shorter Booking", async () => {
+  const { eventTypes, slotsList, bookingsCreate } = await setup({ now: "2026-06-01T07:00:00Z" });
+  const call = await eventTypes.create({ title: "Call", durationMinutes: 30 });
+  const long = await eventTypes.create({ title: "Long call", durationMinutes: 60 });
+  await bookingsCreate({ eventTypeId: call.id, startsAt: "2026-06-02T10:30:00Z", ...guest });
+
+  const slots = await slotsList({ id: long.id, ...tuesdayMorning });
+
+  assert.deepEqual(
+    slots.map(({ startsAt }) => startsAt.slice(11, 16)),
+    ["09:00", "09:15", "09:30", "11:00", "11:15", "11:30", "11:45"],
+  );
+});
+
+test("keeps blocking Slots after the booked Event type is deleted", async () => {
+  const { eventTypes, slotsList, bookingsCreate } = await setup({ now: "2026-06-01T07:00:00Z" });
+  const call = await eventTypes.create({ title: "Call", durationMinutes: 60 });
+  const gone = await eventTypes.create({ title: "Gone", durationMinutes: 60 });
+  await bookingsCreate({ eventTypeId: gone.id, startsAt: "2026-06-02T10:00:00Z", ...guest });
+  await eventTypes.delete(gone.id);
+
+  const slots = await slotsList({ id: call.id, ...tuesdayMorning });
+
+  assert.deepEqual(
+    slots.map(({ startsAt }) => startsAt.slice(11, 16)),
+    ["09:00", "11:00", "11:15", "11:30", "11:45"],
+  );
 });
 
 // --- Errors -----------------------------------------------------------------

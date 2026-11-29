@@ -2,7 +2,7 @@
 
 import { client } from './client.gen.ts';
 import type { Client, ClientMeta, Options as Options2, RequestResult, TDataShape } from './client/index.ts';
-import type { EventTypesCreateData, EventTypesCreateErrors, EventTypesCreateResponses, EventTypesDeleteData, EventTypesDeleteErrors, EventTypesDeleteResponses, EventTypesListData, EventTypesListResponses, EventTypesUpdateData, EventTypesUpdateErrors, EventTypesUpdateResponses, HealthCheckData, HealthCheckResponses, SlotsListData, SlotsListErrors, SlotsListResponses } from './types.gen.ts';
+import type { BookingsCreateData, BookingsCreateErrors, BookingsCreateResponses, EventTypesCreateData, EventTypesCreateErrors, EventTypesCreateResponses, EventTypesDeleteData, EventTypesDeleteErrors, EventTypesDeleteResponses, EventTypesListData, EventTypesListResponses, EventTypesUpdateData, EventTypesUpdateErrors, EventTypesUpdateResponses, HealthCheckData, HealthCheckResponses, SlotsListData, SlotsListErrors, SlotsListResponses } from './types.gen.ts';
 
 export type Options<TData extends TDataShape = TDataShape, ThrowOnError extends boolean = boolean, TResponse = unknown> = Options2<TData, ThrowOnError, TResponse> & {
     /**
@@ -17,6 +17,19 @@ export type Options<TData extends TDataShape = TDataShape, ThrowOnError extends 
      */
     meta?: keyof ClientMeta extends never ? Record<string, unknown> : ClientMeta;
 };
+
+/**
+ * Books a Slot. The Event type must exist, `startsAt` must start one of its Slots in the Booking
+ * window and Working hours, and the Slot must overlap no Booking of any Event type.
+ */
+export const bookingsCreate = <ThrowOnError extends boolean = false>(options: Options<BookingsCreateData, ThrowOnError>): RequestResult<BookingsCreateResponses, BookingsCreateErrors, ThrowOnError> => (options.client ?? client).post<BookingsCreateResponses, BookingsCreateErrors, ThrowOnError>({
+    url: '/bookings',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
 
 /**
  * Every Event type, by duration, then title.

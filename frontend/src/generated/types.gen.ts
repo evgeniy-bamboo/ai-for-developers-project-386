@@ -5,6 +5,46 @@ export type ClientOptions = {
 };
 
 /**
+ * The Event type as it was when the Slot was booked.
+ */
+export type BookedEventType = {
+    id: string;
+    title: string;
+    durationMinutes: number;
+};
+
+/**
+ * A Slot a Guest reserved. `eventType` is a snapshot taken at booking time.
+ */
+export type Booking = {
+    /**
+     * Server-generated UUID.
+     */
+    id: string;
+    eventType: BookedEventType;
+    startsAt: string;
+    endsAt: string;
+    email: string;
+    name: string;
+    notes?: string;
+    createdAt: string;
+};
+
+/**
+ * What a Guest sends to book a Slot.
+ */
+export type BookingInput = {
+    eventTypeId: string;
+    /**
+     * Must be the start of one of the Event type's bookable Slots.
+     */
+    startsAt: string;
+    email: string;
+    name: string;
+    notes?: string;
+};
+
+/**
  * A kind of call the Admin offers to Guests.
  */
 export type EventType = {
@@ -46,6 +86,11 @@ export type InvalidInput = {
     message: string;
 };
 
+export type InvalidSlot = {
+    code: 'invalid_slot';
+    message: string;
+};
+
 /**
  * A bookable time: an Event type's duration from `startsAt`.
  */
@@ -53,6 +98,48 @@ export type Slot = {
     startsAt: string;
     endsAt: string;
 };
+
+export type SlotTaken = {
+    code: 'slot_taken';
+    message: string;
+};
+
+export type BookingsCreateData = {
+    body: BookingInput;
+    path?: never;
+    query?: never;
+    url: '/bookings';
+};
+
+export type BookingsCreateErrors = {
+    /**
+     * The server could not understand the request due to invalid syntax.
+     */
+    400: InvalidInput;
+    /**
+     * The server cannot find the requested resource.
+     */
+    404: EventTypeNotFound;
+    /**
+     * The request conflicts with the current state of the server.
+     */
+    409: SlotTaken;
+    /**
+     * Client error
+     */
+    422: InvalidSlot;
+};
+
+export type BookingsCreateError = BookingsCreateErrors[keyof BookingsCreateErrors];
+
+export type BookingsCreateResponses = {
+    /**
+     * The request has succeeded and a new resource has been created as a result.
+     */
+    201: Booking;
+};
+
+export type BookingsCreateResponse = BookingsCreateResponses[keyof BookingsCreateResponses];
 
 export type EventTypesListData = {
     body?: never;

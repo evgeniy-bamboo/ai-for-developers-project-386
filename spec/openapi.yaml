@@ -4,6 +4,50 @@ info:
   version: 0.0.0
 tags: []
 paths:
+  /bookings:
+    post:
+      operationId: bookingsCreate
+      description: |-
+        Books a Slot. The Event type must exist, `startsAt` must start one of its Slots in the Booking
+        window and Working hours, and the Slot must overlap no Booking of any Event type.
+      parameters: []
+      responses:
+        '201':
+          description: The request has succeeded and a new resource has been created as a result.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Booking'
+        '400':
+          description: The server could not understand the request due to invalid syntax.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/InvalidInput'
+        '404':
+          description: The server cannot find the requested resource.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EventTypeNotFound'
+        '409':
+          description: The request conflicts with the current state of the server.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SlotTaken'
+        '422':
+          description: Client error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/InvalidSlot'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/BookingInput'
   /event-types:
     get:
       operationId: eventTypesList
@@ -153,6 +197,79 @@ paths:
                 $ref: '#/components/schemas/Health'
 components:
   schemas:
+    BookedEventType:
+      type: object
+      required:
+        - id
+        - title
+        - durationMinutes
+      properties:
+        id:
+          type: string
+        title:
+          type: string
+        durationMinutes:
+          type: integer
+          format: int32
+      description: The Event type as it was when the Slot was booked.
+    Booking:
+      type: object
+      required:
+        - id
+        - eventType
+        - startsAt
+        - endsAt
+        - email
+        - name
+        - createdAt
+      properties:
+        id:
+          type: string
+          description: Server-generated UUID.
+        eventType:
+          $ref: '#/components/schemas/BookedEventType'
+        startsAt:
+          type: string
+          format: date-time
+        endsAt:
+          type: string
+          format: date-time
+        email:
+          type: string
+        name:
+          type: string
+        notes:
+          type: string
+        createdAt:
+          type: string
+          format: date-time
+      description: A Slot a Guest reserved. `eventType` is a snapshot taken at booking time.
+    BookingInput:
+      type: object
+      required:
+        - eventTypeId
+        - startsAt
+        - email
+        - name
+      properties:
+        eventTypeId:
+          type: string
+        startsAt:
+          type: string
+          format: date-time
+          description: Must be the start of one of the Event type's bookable Slots.
+        email:
+          type: string
+          maxLength: 254
+          format: email
+        name:
+          type: string
+          minLength: 1
+          maxLength: 100
+        notes:
+          type: string
+          maxLength: 1000
+      description: What a Guest sends to book a Slot.
     EventType:
       type: object
       required:
@@ -230,6 +347,18 @@ components:
             - invalid_input
         message:
           type: string
+    InvalidSlot:
+      type: object
+      required:
+        - code
+        - message
+      properties:
+        code:
+          type: string
+          enum:
+            - invalid_slot
+        message:
+          type: string
     Slot:
       type: object
       required:
@@ -243,3 +372,15 @@ components:
           type: string
           format: date-time
       description: "A bookable time: an Event type's duration from `startsAt`."
+    SlotTaken:
+      type: object
+      required:
+        - code
+        - message
+      properties:
+        code:
+          type: string
+          enum:
+            - slot_taken
+        message:
+          type: string

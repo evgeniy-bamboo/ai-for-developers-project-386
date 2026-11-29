@@ -3,8 +3,26 @@
 import { type DefaultError, queryOptions, type UseMutationOptions } from '@tanstack/react-query';
 
 import { client } from '../client.gen.ts';
-import { eventTypesCreate, eventTypesDelete, eventTypesList, eventTypesUpdate, healthCheck, type Options, slotsList } from '../sdk.gen.ts';
-import type { EventTypesCreateData, EventTypesCreateError, EventTypesCreateResponse, EventTypesDeleteData, EventTypesDeleteError, EventTypesDeleteResponse, EventTypesListData, EventTypesListResponse, EventTypesUpdateData, EventTypesUpdateError, EventTypesUpdateResponse, HealthCheckData, HealthCheckResponse, SlotsListData, SlotsListError, SlotsListResponse } from '../types.gen.ts';
+import { bookingsCreate, eventTypesCreate, eventTypesDelete, eventTypesList, eventTypesUpdate, healthCheck, type Options, slotsList } from '../sdk.gen.ts';
+import type { BookingsCreateData, BookingsCreateError, BookingsCreateResponse, EventTypesCreateData, EventTypesCreateError, EventTypesCreateResponse, EventTypesDeleteData, EventTypesDeleteError, EventTypesDeleteResponse, EventTypesListData, EventTypesListResponse, EventTypesUpdateData, EventTypesUpdateError, EventTypesUpdateResponse, HealthCheckData, HealthCheckResponse, SlotsListData, SlotsListError, SlotsListResponse } from '../types.gen.ts';
+
+/**
+ * Books a Slot. The Event type must exist, `startsAt` must start one of its Slots in the Booking
+ * window and Working hours, and the Slot must overlap no Booking of any Event type.
+ */
+export const bookingsCreateMutation = (options?: Partial<Options<BookingsCreateData>>): UseMutationOptions<BookingsCreateResponse, BookingsCreateError, Options<BookingsCreateData>> => {
+    const mutationOptions: UseMutationOptions<BookingsCreateResponse, BookingsCreateError, Options<BookingsCreateData>> = {
+        mutationFn: async (fnOptions) => {
+            const { data } = await bookingsCreate({
+                ...options,
+                ...fnOptions,
+                throwOnError: true
+            });
+            return data;
+        }
+    };
+    return mutationOptions;
+};
 
 export type QueryKey<TOptions extends Options> = [
     Pick<TOptions, 'baseUrl' | 'body' | 'headers' | 'path' | 'query'> & {
