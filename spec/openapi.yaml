@@ -4,6 +4,20 @@ info:
   version: 0.0.0
 tags: []
 paths:
+  /event-types:
+    get:
+      operationId: eventTypesList
+      description: Every Event type, by duration, then title.
+      parameters: []
+      responses:
+        '200':
+          description: The request has succeeded.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/EventType'
   /health:
     get:
       operationId: healthCheck
@@ -17,6 +31,50 @@ paths:
                 $ref: '#/components/schemas/Health'
 components:
   schemas:
+    EventType:
+      type: object
+      required:
+        - id
+        - title
+        - durationMinutes
+      properties:
+        id:
+          type: string
+          description: Server-generated UUID.
+        title:
+          type: string
+          minLength: 1
+          maxLength: 100
+        description:
+          type: string
+          maxLength: 1000
+        durationMinutes:
+          type: integer
+          format: int32
+          minimum: 15
+          maximum: 240
+          description: A multiple of 15.
+      description: A kind of call the Admin offers to Guests.
+    EventTypeInput:
+      type: object
+      required:
+        - title
+        - durationMinutes
+      properties:
+        title:
+          type: string
+          minLength: 1
+          maxLength: 100
+        description:
+          type: string
+          maxLength: 1000
+        durationMinutes:
+          type: integer
+          format: int32
+          minimum: 15
+          maximum: 240
+          description: A multiple of 15.
+      description: What the Admin sends to create or replace an Event type.
     Health:
       type: object
       required:

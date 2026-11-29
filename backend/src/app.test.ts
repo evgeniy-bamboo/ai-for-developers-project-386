@@ -13,6 +13,33 @@ test("GET /api/health reports ok", async (t) => {
   assert.deepEqual(response.json(), { status: "ok" });
 });
 
+test("the app starts with the seeded Event types", async (t) => {
+  const app = await buildApp();
+  t.after(() => app.close());
+
+  const response = await app.inject({ method: "GET", url: "/api/event-types" });
+
+  assert.equal(response.statusCode, 200);
+  assert.deepEqual(
+    response.json().map(({ title, durationMinutes }: Record<string, unknown>) => ({
+      title,
+      durationMinutes,
+    })),
+    [
+      { title: "Intro call", durationMinutes: 15 },
+      { title: "Consultation", durationMinutes: 30 },
+      { title: "Deep dive", durationMinutes: 60 },
+    ],
+  );
+});
+
+test("the app refuses to start with an invalid seed", async () => {
+  await assert.rejects(
+    buildApp({ seedEventTypes: [{ title: " ", durationMinutes: 30 }] }),
+    (error) => error instanceof DomainError && error.code === "invalid_input",
+  );
+});
+
 test("the API is not served without the /api prefix", async (t) => {
   const app = await buildApp({ seedEventTypes: [] });
   t.after(() => app.close());
