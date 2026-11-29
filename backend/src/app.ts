@@ -3,21 +3,64 @@ import Fastify from "fastify";
 import type { FastifyServerOptions } from "fastify";
 import { fastifyOpenapiGlue } from "fastify-openapi-glue";
 import { healthCheck } from "./controllers/health.ts";
+import { systemClock } from "./domain/clock.ts";
+import type { Clock } from "./domain/clock.ts";
+import { DomainError } from "./domain/errors.ts";
+import type { DomainErrorCode } from "./domain/errors.ts";
+import { seedEventTypes as defaultSeedEventTypes } from "./domain/event-types.ts";
+import type { EventTypeData } from "./domain/event-types.ts";
 import type { RouteHandlers } from "./generated/fastify.gen.ts";
 
 const specification = join(import.meta.dirname, "../../spec/openapi.yaml");
 
-export function buildApp(options: FastifyServerOptions = {}) {
-  const app = Fastify(options);
+const statusByCode: Record<DomainErrorCode, number> = {
+  invalid_input: 400,
+  event_type_not_found: 404,
+  invalid_slot: 422,
+  slot_taken: 409,
+};
+
+/** Fastify's own 4xx: schema validation, broken JSON, unsupported media type and the like. */
+function isFastifyClientError(error: unknown): error is Error {
+  if (!(error instanceof Error) || !("statusCode" in error)) return false;
+  const { statusCode } = error;
+  return typeof statusCode === "number" && statusCode >= 400 && statusCode < 500;
+}
+
+type AppOptions = FastifyServerOptions & {
+  clock?: Clock;
+  /** IANA time zone of the Admin (`ADMIN_TZ`). */
+  timeZone?: string;
+  seedEventTypes?: EventTypeData[];
+};
+
+// The use cases that take the clock, the time zone and the seeds come in later
+// tickets; drop the `_` once each option is used.
+export async function buildApp({
+  clock: _clock = systemClock,
+  timeZone: _timeZone = "UTC",
+  seedEventTypes: _seedEventTypes = defaultSeedEventTypes,
+  ...fastifyOptions
+}: AppOptions = {}) {
+  const app = Fastify(fastifyOptions);
   const serviceHandlers: RouteHandlers = { healthCheck };
 
-  app.setNotFoundHandler((request, reply) =>
-    reply.code(404).send({
-      code: "not_found",
-      message: `Route not found`,
-    }),
+  app.setErrorHandler((error, request, reply) => {
+    if (error instanceof DomainError) {
+      return reply
+        .code(statusByCode[error.code])
+        .send({ code: error.code, message: error.message });
+    }
+    if (isFastifyClientError(error)) {
+      return reply.code(400).send({ code: "invalid_input", message: error.message });
+    }
+    request.log.error(error);
+    return reply.code(500).send({ code: "internal_error", message: "Internal server error" });
+  });
+  app.setNotFoundHandler((_request, reply) =>
+    reply.code(404).send({ code: "not_found", message: "Route not found" }),
   );
-  app.register(fastifyOpenapiGlue, { specification, serviceHandlers });
+  await app.register(fastifyOpenapiGlue, { specification, serviceHandlers, prefix: "api" });
 
   return app;
 }
