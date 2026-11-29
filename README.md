@@ -221,6 +221,20 @@ One container, one process, no external dependencies. Works on any host that run
 - `.dockerignore` excludes `node_modules`, `dist`, `.git`.
 - `mise run docker:smoke` (manual, not in `check`: Docker is not pinned): builds the image, runs it with `PORT=8080`, expects 200 from `/` and `/api/health`, removes the container.
 
+### Releases
+
+- release-please (`.github/workflows/release-please.yml`, on push to `main`) opens a release PR from Conventional Commits: it bumps the root `package.json` version and updates `CHANGELOG.md`. Merging it tags the release. Config: `release-please-config.json` (one root package, `release-type: node`) and `.release-please-manifest.json`.
+- It uses `GITHUB_TOKEN`, so the repo setting "Allow GitHub Actions to create and approve pull requests" must be on. CI does not run on these PRs; they change only the version and the changelog.
+
+### MCP
+
+`.mcp.json` configures [`chrome-devtools-mcp`](https://github.com/ChromeDevTools/chrome-devtools-mcp) at a pinned version, so a coding agent can drive the running app in Chrome: open pages, click, fill forms, read the console and network requests, take screenshots. It needs no secrets.
+
+- Requires Chrome installed locally. The server starts its own browser with a temporary profile (`--isolated`) and sends no usage statistics.
+- Enable: Claude Code reads `.mcp.json` at startup and asks once to approve the project's servers; `/mcp` shows their state. Other MCP clients can copy the `chrome-devtools` entry.
+- Use: start the app with `mise daemons start`, then ask the agent to open `http://localhost:5173`.
+- Update: change the pinned version in `.mcp.json`.
+
 ## Constraints
 
 Do not edit, rename or delete `.github/workflows/hexlet-check.yml`. Do not rename the repository.
