@@ -1,30 +1,40 @@
-import { useQuery } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useMemo, useState } from "react";
-import { eventTypesListOptions, slotsListOptions } from "@/generated/@tanstack/react-query.gen.ts";
+import {
+  bookingsCreateMutation,
+  eventTypesListOptions,
+  slotsListOptions,
+} from "@/generated/@tanstack/react-query.gen.ts";
+import type { Booking } from "@/generated/types.gen.ts";
 import { keyToDate } from "@/lib/time.ts";
+import { noticeOf, recoverFrom } from "./booking-error.ts";
+import type { Notice } from "./booking-error.ts";
+import { toBookingInput } from "./details.ts";
+import type { Details } from "./details.ts";
 import { resolvePicks } from "./picks.ts";
 import { groupSlotsByLocalDate } from "./slots.ts";
 import { useUrlStore } from "./use-url-store.ts";
 
-type Notice = { code: "event_type_not_found"; text: string };
-
-const noticeText = {
-  event_type_not_found: "This event type is no longer offered. Please choose another one.",
-} as const;
-
 const calendarDays = 16;
+const noDetails: Details = { email: "", name: "", notes: "" };
 
 /**
  * The booking page's state: the picks from the URL checked against the loaded data on every
  * render. Stale picks are ignored, not cleaned from the URL; the next pick overwrites them.
+ * The Guest's details live here, not in the form, so they survive the form closing on an error.
  */
 export function useBookingFlow() {
   const store = useUrlStore();
+  const queryClient = useQueryClient();
   // Once per page: the backend alone decides which of these times are bookable.
   const [range] = useState(() => {
     const from = new Date();
     return { from, to: new Date(from.getTime() + calendarDays * 24 * 60 * 60 * 1000) };
   });
+  const [details, setDetails] = useState(noDetails);
+  const [bookingNotice, setBookingNotice] = useState<Notice>();
+  const [formError, setFormError] = useState<string>();
+  const [booked, setBooked] = useState<Booking>();
 
   const eventTypes = useQuery(eventTypesListOptions());
   const { type } = resolvePicks({
@@ -46,10 +56,43 @@ export function useBookingFlow() {
     slotsByDate,
   });
 
-  const notice: Notice | undefined = typeGone
-    ? { code: "event_type_not_found", text: noticeText.event_type_not_found }
-    : undefined;
+  const refreshSlots = () => queryClient.invalidateQueries({ queryKey: [{ _id: "slotsList" }] });
+  const booking = useMutation({
+    ...bookingsCreateMutation(),
+    onMutate() {
+      setFormError(undefined);
+      setBookingNotice(undefined);
+    },
+    onSuccess(created) {
+      setBooked(created);
+      setDetails(noDetails);
+      store.set({});
+      void refreshSlots();
+    },
+    onError(error) {
+      const recovery = recoverFrom(error);
+      if (recovery.action === "keep-form") {
+        setFormError(recovery.formError);
+        return;
+      }
+      setBookingNotice(recovery.notice);
+      if (recovery.action === "reopen-date-time") {
+        void refreshSlots();
+        store.set({ typeId: picks.typeId, date: picks.date });
+      } else {
+        void queryClient.invalidateQueries({ queryKey: [{ _id: "eventTypesList" }] });
+        store.set({});
+      }
+    },
+  });
+
+  const notice = bookingNotice ?? (typeGone ? noticeOf("event_type_not_found") : undefined);
   const firstDate = slotsByDate?.keys().next().value;
+  const pick = (next: typeof picks) => {
+    setBookingNotice(undefined);
+    setFormError(undefined);
+    store.set(next);
+  };
 
   return {
     eventTypes,
@@ -65,17 +108,37 @@ export function useBookingFlow() {
     type,
     slot,
     notice,
+    details,
+    setDetails,
+    /** Why the last booking failed, shown in the form. */
+    formError,
+    submitting: booking.isPending,
+    /** The Booking just made: the confirmation replaces the page. */
+    booked,
     /** Picks an Event type, dropping the date and time; `undefined` reopens the list. */
     pickType(typeId: string | undefined) {
-      store.set({ typeId });
+      pick({ typeId });
     },
     /** Picks a local date (`YYYY-MM-DD`), dropping the time. */
     pickDate(date: string | undefined) {
-      store.set({ typeId: picks.typeId, date });
+      pick({ typeId: picks.typeId, date });
     },
     /** Picks a Slot by its `startsAt`; `undefined` reopens the date and time. */
     pickSlot(startsAt: string | undefined) {
-      store.set({ ...picks, slot: startsAt });
+      pick({ ...picks, slot: startsAt });
+    },
+    /** Books the picked Slot with the details; the form checks them first. */
+    submit() {
+      if (type === undefined || slot === undefined) return;
+      booking.mutate({
+        body: toBookingInput({ eventTypeId: type.id, startsAt: slot.startsAt, details }),
+      });
+    },
+    /** Leaves the confirmation for a fresh booking page. */
+    restart() {
+      setBooked(undefined);
+      booking.reset();
+      store.set({});
     },
   };
 }

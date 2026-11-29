@@ -55,6 +55,9 @@ export function DateTimePicker({ flow }: { flow: ReturnType<typeof useBookingFlo
         <div>
           {date === undefined ? (
             <p className="text-sm text-muted-foreground">Pick a date first.</p>
+          ) : slots.isFetching ? (
+            // After a conflict the old times may be gone: hide them until the new ones are here.
+            <Spinner label="Refreshing times…" />
           ) : (
             <>
               <h3 className="mb-3 text-sm font-semibold">{formatDate(date)}</h3>
