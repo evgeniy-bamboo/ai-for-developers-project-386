@@ -23,6 +23,11 @@ export function formatDate(date: Date): string {
   return date.toLocaleDateString(undefined, { weekday: "long", month: "long", day: "numeric" });
 }
 
+/** Local date and time of an ISO instant, e.g. `Jun 1, 2026, 09:30`. */
+export function formatDateTime(iso: string): string {
+  return new Date(iso).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" });
+}
+
 /** The browser's IANA time zone. */
 export function guestTimeZone(): string {
   return Intl.DateTimeFormat().resolvedOptions().timeZone;
