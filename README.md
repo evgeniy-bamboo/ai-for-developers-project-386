@@ -213,7 +213,7 @@ frontend/  React + shadcn/ui SPA
 
 ### Docker
 
-One container, one process, no external dependencies. Works on any host that runs a Dockerfile; hosting itself is not set up here.
+One container, one process, no external dependencies. Works on any host that runs a Dockerfile; see **Hosting**.
 
 - Root `Dockerfile`, multi-stage, base `node:26-slim` (major matches `mise.toml`).
   - Build stage: `npm ci`, `vite build`.
@@ -221,6 +221,12 @@ One container, one process, no external dependencies. Works on any host that run
 - Image env: `NODE_ENV=production`, `PORT=8080`, `STATIC_DIR` = the copied `frontend/dist`; `EXPOSE 8080`. The host may override `PORT` and sets `ADMIN_TZ`. No `HEALTHCHECK`: hosts probe `/api/health`.
 - `.dockerignore` excludes `node_modules`, `dist`, `.git`.
 - `mise run docker:smoke` (manual, not in `check`: Docker is not pinned): builds the image, runs it with `PORT=8080`, expects 200 from `/` and `/api/health`, removes the container.
+
+### Hosting
+
+- Render, from the Blueprint `render.yaml`: one free Docker web service, region Frankfurt, `ADMIN_TZ=UTC`, health check `/api/health`. Render sets `PORT`.
+- Deploys on every push to `main` (`autoDeployTrigger: commit`).
+- Free instances sleep when idle. Data kept in memory is lost on sleep and on each deploy.
 
 ### Releases
 
