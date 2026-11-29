@@ -2,16 +2,23 @@
 // Types come from the frontend's generated SDK, as types only; e2e imports no other code
 // from other workspaces.
 import { test as base, expect, type APIRequestContext, type APIResponse } from "@playwright/test";
-import type { EventTypesListResponses } from "../frontend/src/generated/types.gen.ts";
+import type {
+  BookingsCreateData,
+  BookingsCreateResponses,
+  EventTypesListResponses,
+} from "../frontend/src/generated/types.gen.ts";
 
 /** Setup calls against the server under test. Add a method for each operation a scenario needs. */
 type Api = {
   eventTypesList(): Promise<EventTypesListResponses[200]>;
+  bookingsCreate(input: BookingsCreateData["body"]): Promise<BookingsCreateResponses[201]>;
 };
 
 function makeApi(request: APIRequestContext): Api {
   return {
     eventTypesList: async () => body(await request.get("/api/event-types"), 200),
+    bookingsCreate: async (input) =>
+      body(await request.post("/api/bookings", { data: input }), 201),
   };
 }
 
