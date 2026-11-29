@@ -1,0 +1,14 @@
+# Render Blueprint: https://render.com/docs/blueprint-spec
+# One Docker web service; Render sets PORT and probes /api/health.
+services:
+  - type: web
+    name: call-calendar
+    runtime: docker
+    dockerfilePath: ./Dockerfile
+    plan: free
+    region: frankfurt
+    healthCheckPath: /api/health
+    autoDeployTrigger: commit
+    envVars:
+      - key: ADMIN_TZ
+        value: UTC
