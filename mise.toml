@@ -64,6 +64,16 @@ description = "Run all unit tests"
 depends = ["install"]
 run = "npm test"
 
+[tasks."install:browsers"]
+description = "Install Chromium for Playwright (with system dependencies on CI)"
+depends = ["install"]
+run = "npm run install:browsers -w e2e{% if env.CI %} -- --with-deps{% endif %}"
+
+[tasks."test:e2e"]
+description = "Run the browser e2e tests against the built app"
+depends = ["build", "install:browsers"]
+run = "npm run e2e -w e2e"
+
 [tasks.typecheck]
 description = "Type-check all workspaces"
 depends = ["install"]
@@ -137,6 +147,7 @@ depends = [
   "typecheck",
   "test",
   "build",
+  "test:e2e",
 ]
 
 [tasks."docker:smoke"]
