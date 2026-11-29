@@ -124,3 +124,13 @@ test("an unsupported content type returns invalid_input", async (t) => {
   assert.equal(response.statusCode, 400);
   assert.equal(response.json().code, "invalid_input");
 });
+
+test("without staticRoot, GET / returns not_found", async (t) => {
+  const app = await buildApp({ seedEventTypes: [] });
+  t.after(() => app.close());
+
+  const response = await app.inject({ method: "GET", url: "/" });
+
+  assert.equal(response.statusCode, 404);
+  assert.equal(response.json().code, "not_found");
+});
