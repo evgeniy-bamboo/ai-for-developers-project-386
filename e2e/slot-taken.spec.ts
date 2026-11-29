@@ -7,10 +7,8 @@ test("a Slot taken while the Guest types is explained, refreshed and the details
   api,
 }) => {
   const date = scenarioDate(3);
-  const eventTypes = await api.eventTypesList();
-  const short = eventTypes.find(({ durationMinutes }) => durationMinutes === 30);
-  const long = eventTypes.find(({ durationMinutes }) => durationMinutes === 60);
-  if (!short || !long) throw new Error("The seeds have no 30- and 60-minute Event types");
+  const short = await api.eventTypesCreate({ title: "Quick sync", durationMinutes: 30 });
+  const long = await api.eventTypesCreate({ title: "Workshop", durationMinutes: 60 });
 
   await page.goto(`/book?type=${short.id}&date=${date}`);
   const dateTime = page.getByRole("region", { name: "Date and time" });

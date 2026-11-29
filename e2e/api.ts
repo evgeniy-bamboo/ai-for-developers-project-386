@@ -5,18 +5,23 @@ import { test as base, expect, type APIRequestContext, type APIResponse } from "
 import type {
   BookingsCreateData,
   BookingsCreateResponses,
+  EventTypesCreateData,
+  EventTypesCreateResponses,
   EventTypesListResponses,
 } from "../frontend/src/generated/types.gen.ts";
 
 /** Setup calls against the server under test. Add a method for each operation a scenario needs. */
 type Api = {
   eventTypesList(): Promise<EventTypesListResponses[200]>;
+  eventTypesCreate(input: EventTypesCreateData["body"]): Promise<EventTypesCreateResponses[201]>;
   bookingsCreate(input: BookingsCreateData["body"]): Promise<BookingsCreateResponses[201]>;
 };
 
 function makeApi(request: APIRequestContext): Api {
   return {
     eventTypesList: async () => body(await request.get("/api/event-types"), 200),
+    eventTypesCreate: async (input) =>
+      body(await request.post("/api/event-types", { data: input }), 201),
     bookingsCreate: async (input) =>
       body(await request.post("/api/bookings", { data: input }), 201),
   };
