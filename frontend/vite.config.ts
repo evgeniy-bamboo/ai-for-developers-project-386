@@ -7,10 +7,8 @@ export default defineConfig({
   resolve: { tsconfigPaths: true },
   server: {
     proxy: {
-      "^/api/": {
-        target: "http://localhost:3000",
-        rewrite: (path) => path.replace(/^\/api/, ""),
-      },
+      // The backend serves the API under /api too: forward unchanged.
+      "^/api/": { target: "http://localhost:3000" },
     },
   },
 });
