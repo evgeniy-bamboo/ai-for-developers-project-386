@@ -1,4 +1,5 @@
 import type { EventTypeInput } from "../../generated/types.gen.ts";
+import { isApiError } from "../../lib/api-error.ts";
 import { formatDuration } from "../../lib/duration.ts";
 
 /** 15 minutes to 4 hours, in 15-minute steps. */
@@ -30,25 +31,12 @@ export function fieldErrors(input: EventTypeInput): FieldErrors {
   return errors;
 }
 
-/** The SDK throws the parsed error body, a plain object, not an `Error`. */
-function errorCode(error: unknown): unknown {
-  return typeof error === "object" && error !== null && "code" in error ? error.code : undefined;
-}
-
 export function isNotFound(error: unknown): boolean {
-  return errorCode(error) === "event_type_not_found";
+  return isApiError(error) && error.code === "event_type_not_found";
 }
 
 export function errorText(error: unknown): string {
-  if (
-    errorCode(error) === "invalid_input" &&
-    typeof error === "object" &&
-    error !== null &&
-    "message" in error &&
-    typeof error.message === "string"
-  ) {
-    return error.message;
-  }
+  if (isApiError(error) && error.code === "invalid_input") return error.message;
   if (isNotFound(error)) return "This event type no longer exists. It may have been deleted.";
   return "Something went wrong. Please try again.";
 }
