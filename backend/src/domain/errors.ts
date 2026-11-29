@@ -14,3 +14,8 @@ export class DomainError extends Error {
     this.code = code;
   }
 }
+
+/** The Event type is unknown or deleted. */
+export function eventTypeNotFound(): DomainError {
+  return new DomainError("event_type_not_found", "Event type not found");
+}
