@@ -147,9 +147,10 @@ frontend/  React + shadcn/ui SPA
 
 ### Testing
 
-- Node.js built-ins (`node --test`, `node:test` including `mock`, `node:assert/strict`) for unit and API tests. Two exceptions, nothing else (see `docs/adr/0002-test-tool-exceptions.md`):
+- Node.js built-ins (`node --test`, `node:test` including `mock`, `node:assert/strict`) for unit and API tests. These exceptions, nothing else (see `docs/adr/0002-test-tool-exceptions.md`):
   - `e2e/`: Playwright Test (`@playwright/test`, Chromium) drives a browser against the real server.
   - `backend/`: `ajv` + `ajv-formats` validate API responses against `openapi.yaml` in contract tests.
+  - `backend/`: `yaml` parses `openapi.yaml` for the contract tests. Parser only; nothing else may use it.
 - Frontend: unit tests cover pure logic (e.g. grouping slots by local date). No component tests.
 - API contract tests (`backend/`, `node:test`): `buildApp({ clock })` with a fixed clock, over real HTTP (`listen` + `fetch`). A helper checks every response's status and body against that operation's response schema in `openapi.yaml` and fails on a status the operation does not declare. A test reads `openapi.yaml` and fails unless every operation × declared status was hit. They cover:
   - overlap: 60 min at 10:00 then 30 min at 10:30 → 409, the reverse order → 409, back-to-back 10:00–11:00 and 11:00 → 201, a booking of one type blocking slots of another;

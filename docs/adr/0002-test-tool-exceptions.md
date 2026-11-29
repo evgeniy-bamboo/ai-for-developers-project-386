@@ -1,6 +1,6 @@
-# Two exceptions to built-in-only testing: Playwright Test and ajv
+# Exceptions to built-in-only testing: Playwright Test, ajv and yaml
 
-Tests use Node.js built-ins only, but Hexlet requires a browser e2e test against the real server and API tests that prove the live server matches the contract. So `e2e/` uses Playwright Test (`@playwright/test`, Chromium), and backend contract tests use `ajv` + `ajv-formats` to validate responses against `openapi.yaml`. Nothing else may use either library.
+Tests use Node.js built-ins only, but Hexlet requires a browser e2e test against the real server and API tests that prove the live server matches the contract. So `e2e/` uses Playwright Test (`@playwright/test`, Chromium), and backend contract tests use `ajv` + `ajv-formats` to validate responses against `openapi.yaml`. Node.js has no YAML parser, so the contract tests also use `yaml` to read `openapi.yaml`, as a parser only. Nothing else may use these libraries.
 
 ## Considered Options
 
