@@ -2,11 +2,24 @@
 
 import type { RouteHandler } from 'fastify';
 
-import type { EventTypesListResponses, HealthCheckResponses, SlotsListData, SlotsListErrors, SlotsListResponses } from './types.gen.ts';
+import type { EventTypesCreateData, EventTypesCreateErrors, EventTypesCreateResponses, EventTypesDeleteData, EventTypesDeleteErrors, EventTypesDeleteResponses, EventTypesListResponses, EventTypesUpdateData, EventTypesUpdateErrors, EventTypesUpdateResponses, HealthCheckResponses, SlotsListData, SlotsListErrors, SlotsListResponses } from './types.gen.ts';
 
 export type RouteHandlers = {
     eventTypesList: RouteHandler<{
         Reply: EventTypesListResponses;
+    }>;
+    eventTypesCreate: RouteHandler<{
+        Body: EventTypesCreateData['body'];
+        Reply: EventTypesCreateErrors & EventTypesCreateResponses;
+    }>;
+    eventTypesDelete: RouteHandler<{
+        Params: EventTypesDeleteData['path'];
+        Reply: EventTypesDeleteErrors & EventTypesDeleteResponses;
+    }>;
+    eventTypesUpdate: RouteHandler<{
+        Body: EventTypesUpdateData['body'];
+        Params: EventTypesUpdateData['path'];
+        Reply: EventTypesUpdateErrors & EventTypesUpdateResponses;
     }>;
     slotsList: RouteHandler<{
         Params: SlotsListData['path'];
