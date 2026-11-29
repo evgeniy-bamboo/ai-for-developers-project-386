@@ -2,7 +2,7 @@
 
 import { client } from './client.gen.ts';
 import type { Client, ClientMeta, Options as Options2, RequestResult, TDataShape } from './client/index.ts';
-import type { BookingsCreateData, BookingsCreateErrors, BookingsCreateResponses, EventTypesCreateData, EventTypesCreateErrors, EventTypesCreateResponses, EventTypesDeleteData, EventTypesDeleteErrors, EventTypesDeleteResponses, EventTypesListData, EventTypesListResponses, EventTypesUpdateData, EventTypesUpdateErrors, EventTypesUpdateResponses, HealthCheckData, HealthCheckResponses, SlotsListData, SlotsListErrors, SlotsListResponses } from './types.gen.ts';
+import type { BookingsCreateData, BookingsCreateErrors, BookingsCreateResponses, BookingsListData, BookingsListResponses, EventTypesCreateData, EventTypesCreateErrors, EventTypesCreateResponses, EventTypesDeleteData, EventTypesDeleteErrors, EventTypesDeleteResponses, EventTypesListData, EventTypesListResponses, EventTypesUpdateData, EventTypesUpdateErrors, EventTypesUpdateResponses, HealthCheckData, HealthCheckResponses, SlotsListData, SlotsListErrors, SlotsListResponses } from './types.gen.ts';
 
 export type Options<TData extends TDataShape = TDataShape, ThrowOnError extends boolean = boolean, TResponse = unknown> = Options2<TData, ThrowOnError, TResponse> & {
     /**
@@ -17,6 +17,11 @@ export type Options<TData extends TDataShape = TDataShape, ThrowOnError extends 
      */
     meta?: keyof ClientMeta extends never ? Record<string, unknown> : ClientMeta;
 };
+
+/**
+ * The Upcoming bookings: every Booking with `endsAt` after now, by `startsAt`.
+ */
+export const bookingsList = <ThrowOnError extends boolean = false>(options?: Options<BookingsListData, ThrowOnError>): RequestResult<BookingsListResponses, unknown, ThrowOnError> => (options?.client ?? client).get<BookingsListResponses, unknown, ThrowOnError>({ url: '/bookings', ...options });
 
 /**
  * Books a Slot. The Event type must exist, `startsAt` must start one of its Slots in the Booking

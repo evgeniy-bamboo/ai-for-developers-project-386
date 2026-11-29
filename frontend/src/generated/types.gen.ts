@@ -104,6 +104,22 @@ export type SlotTaken = {
     message: string;
 };
 
+export type BookingsListData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/bookings';
+};
+
+export type BookingsListResponses = {
+    /**
+     * The request has succeeded.
+     */
+    200: Array<Booking>;
+};
+
+export type BookingsListResponse = BookingsListResponses[keyof BookingsListResponses];
+
 export type BookingsCreateData = {
     body: BookingInput;
     path?: never;
