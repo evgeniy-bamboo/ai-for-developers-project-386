@@ -1,4 +1,7 @@
 import assert from "node:assert/strict";
+import { mkdtemp, rm, writeFile } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { test } from "node:test";
 import { parseConfig } from "./config.ts";
 
@@ -29,3 +32,30 @@ for (const timeZone of ["Mars/Olympus", "+03:00", "-05:00", "+0300", "not a zone
     assert.throws(() => parseConfig({ ADMIN_TZ: timeZone }), /ADMIN_TZ/);
   });
 }
+
+test("STATIC_DIR unset or empty serves no frontend", () => {
+  assert.equal(parseConfig({}).staticRoot, undefined);
+  assert.equal(parseConfig({ STATIC_DIR: "" }).staticRoot, undefined);
+});
+
+test("reads a STATIC_DIR that has index.html", async (t) => {
+  const dir = await mkdtemp(join(tmpdir(), "call-calendar-config-"));
+  t.after(() => rm(dir, { recursive: true, force: true }));
+  await writeFile(join(dir, "index.html"), "");
+
+  assert.equal(parseConfig({ STATIC_DIR: dir }).staticRoot, dir);
+});
+
+test("rejects a missing STATIC_DIR", () => {
+  assert.throws(
+    () => parseConfig({ STATIC_DIR: join(tmpdir(), "call-calendar-no-such-dir") }),
+    /STATIC_DIR/,
+  );
+});
+
+test("rejects a STATIC_DIR without index.html", async (t) => {
+  const dir = await mkdtemp(join(tmpdir(), "call-calendar-config-"));
+  t.after(() => rm(dir, { recursive: true, force: true }));
+
+  assert.throws(() => parseConfig({ STATIC_DIR: dir }), /STATIC_DIR.*index\.html/);
+});

@@ -3,7 +3,8 @@
 // contract tests live in this file and the coverage test below sees every hit.
 // Add new tests above the coverage test, which must stay last.
 import assert from "node:assert/strict";
-import { readFile } from "node:fs/promises";
+import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
+import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { after, test } from "node:test";
 import { Ajv } from "ajv";
@@ -183,6 +184,107 @@ test("eventTypesList returns the Event types by duration, then title", async (t)
     ],
   );
 });
+
+// --- Static frontend (staticRoot given) ------------------------------------
+
+const staticRoot = await mkdtemp(join(tmpdir(), "call-calendar-static-"));
+await mkdir(join(staticRoot, "assets"));
+await writeFile(join(staticRoot, "index.html"), "<!doctype html><title>SPA</title>");
+await writeFile(join(staticRoot, "assets", "index-B1a2c3D4.js"), "console.log('app');");
+await writeFile(join(staticRoot, "favicon.svg"), "<svg></svg>");
+
+const staticApp = await buildApp({ clock: () => now, seedEventTypes: [], staticRoot });
+const staticBaseUrl = await staticApp.listen({ host: "127.0.0.1", port: 0 });
+after(async () => {
+  await staticApp.close();
+  await rm(staticRoot, { recursive: true, force: true });
+});
+
+function fetchStatic(path: string, init?: RequestInit) {
+  return fetch(new URL(path, staticBaseUrl), init);
+}
+
+test("with staticRoot, GET / serves index.html", async () => {
+  const response = await fetchStatic("/");
+
+  assert.equal(response.status, 200);
+  assert.match(response.headers.get("content-type") ?? "", /^text\/html/);
+  assert.equal(await response.text(), "<!doctype html><title>SPA</title>");
+});
+
+for (const path of ["/book?type=x&date=2026-06-02", "/admin", "/no/such/page", "/assets/gone.js"]) {
+  test(`with staticRoot, GET ${path} falls back to index.html`, async () => {
+    const response = await fetchStatic(path);
+
+    assert.equal(response.status, 200);
+    assert.match(response.headers.get("content-type") ?? "", /^text\/html/);
+    assert.equal(await response.text(), "<!doctype html><title>SPA</title>");
+  });
+}
+
+test("with staticRoot, HEAD of a page path answers 200", async () => {
+  const response = await fetchStatic("/admin", { method: "HEAD" });
+
+  assert.equal(response.status, 200);
+  assert.match(response.headers.get("content-type") ?? "", /^text\/html/);
+});
+
+test("with staticRoot, GET of a file serves it", async () => {
+  const response = await fetchStatic("/favicon.svg");
+
+  assert.equal(response.status, 200);
+  assert.match(response.headers.get("content-type") ?? "", /^image\/svg\+xml/);
+  assert.equal(await response.text(), "<svg></svg>");
+});
+
+test("with staticRoot, hashed assets are cached for a year as immutable", async () => {
+  const response = await fetchStatic("/assets/index-B1a2c3D4.js");
+
+  assert.equal(response.status, 200);
+  assert.equal(await response.text(), "console.log('app');");
+  assert.equal(response.headers.get("cache-control"), "public, max-age=31536000, immutable");
+});
+
+for (const path of ["/", "/index.html", "/admin", "/favicon.svg"]) {
+  test(`with staticRoot, GET ${path} must be revalidated`, async () => {
+    const response = await fetchStatic(path);
+
+    assert.equal(response.status, 200);
+    assert.equal(response.headers.get("cache-control"), "no-cache");
+  });
+}
+
+test("with staticRoot, a known /api route still serves the API", async () => {
+  const response = await contractClient(staticBaseUrl)("GET", "/api/health");
+
+  assert.equal(response.status, 200);
+  assert.deepEqual(response.body, { status: "ok" });
+});
+
+async function assertNotFound(response: Response) {
+  assert.equal(response.status, 404);
+  const body: unknown = await response.json();
+  assert.ok(typeof body === "object" && body !== null);
+  assert.deepEqual(Object.keys(body).toSorted(), ["code", "message"]);
+  assert.equal("code" in body && body.code, "not_found");
+}
+
+for (const method of ["GET", "HEAD", "POST", "PUT", "DELETE"]) {
+  for (const path of ["/api", "/api/unknown", "/api/health/extra"]) {
+    test(`with staticRoot, ${method} ${path} returns not_found`, async () => {
+      const response = await fetchStatic(path, { method });
+
+      assert.equal(response.status, 404);
+      if (method !== "HEAD") await assertNotFound(response);
+    });
+  }
+}
+
+for (const path of ["/", "/admin", "/index.html"]) {
+  test(`with staticRoot, POST ${path} returns not_found`, async () => {
+    await assertNotFound(await fetchStatic(path, { method: "POST" }));
+  });
+}
 
 // --- Coverage: keep last ---------------------------------------------------
 
