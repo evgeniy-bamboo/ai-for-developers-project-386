@@ -2,7 +2,7 @@
 
 import { client } from './client.gen.ts';
 import type { Client, ClientMeta, Options as Options2, RequestResult, TDataShape } from './client/index.ts';
-import type { EventTypesListData, EventTypesListResponses, HealthCheckData, HealthCheckResponses } from './types.gen.ts';
+import type { EventTypesListData, EventTypesListResponses, HealthCheckData, HealthCheckResponses, SlotsListData, SlotsListErrors, SlotsListResponses } from './types.gen.ts';
 
 export type Options<TData extends TDataShape = TDataShape, ThrowOnError extends boolean = boolean, TResponse = unknown> = Options2<TData, ThrowOnError, TResponse> & {
     /**
@@ -22,5 +22,11 @@ export type Options<TData extends TDataShape = TDataShape, ThrowOnError extends 
  * Every Event type, by duration, then title.
  */
 export const eventTypesList = <ThrowOnError extends boolean = false>(options?: Options<EventTypesListData, ThrowOnError>): RequestResult<EventTypesListResponses, unknown, ThrowOnError> => (options?.client ?? client).get<EventTypesListResponses, unknown, ThrowOnError>({ url: '/event-types', ...options });
+
+/**
+ * The bookable Slots of an Event type that start in `[from, to)`, earliest first: inside the
+ * Booking window and Working hours, on the 15-minute grid, overlapping no Booking.
+ */
+export const slotsList = <ThrowOnError extends boolean = false>(options: Options<SlotsListData, ThrowOnError>): RequestResult<SlotsListResponses, SlotsListErrors, ThrowOnError> => (options.client ?? client).get<SlotsListResponses, SlotsListErrors, ThrowOnError>({ url: '/event-types/{id}/slots', ...options });
 
 export const healthCheck = <ThrowOnError extends boolean = false>(options?: Options<HealthCheckData, ThrowOnError>): RequestResult<HealthCheckResponses, unknown, ThrowOnError> => (options?.client ?? client).get<HealthCheckResponses, unknown, ThrowOnError>({ url: '/health', ...options });

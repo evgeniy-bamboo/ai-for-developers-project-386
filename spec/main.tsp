@@ -44,3 +44,35 @@ model EventType {
 @operationId("eventTypesList")
 @get
 op eventTypesList(): EventType[];
+
+/** A bookable time: an Event type's duration from `startsAt`. */
+model Slot {
+  startsAt: utcDateTime;
+  endsAt: utcDateTime;
+}
+
+@error
+model InvalidInput {
+  @statusCode _: 400;
+  code: "invalid_input";
+  message: string;
+}
+
+@error
+model EventTypeNotFound {
+  @statusCode _: 404;
+  code: "event_type_not_found";
+  message: string;
+}
+
+/**
+ * The bookable Slots of an Event type that start in `[from, to)`, earliest first: inside the
+ * Booking window and Working hours, on the 15-minute grid, overlapping no Booking.
+ */
+@route("/event-types/{id}/slots")
+@operationId("slotsList")
+@get
+op slotsList(@path id: string, @query from: utcDateTime, @query to: utcDateTime):
+  | Slot[]
+  | InvalidInput
+  | EventTypeNotFound;

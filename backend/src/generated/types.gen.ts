@@ -32,8 +32,26 @@ export type EventTypeInput = {
     durationMinutes: number;
 };
 
+export type EventTypeNotFound = {
+    code: 'event_type_not_found';
+    message: string;
+};
+
 export type Health = {
     status: 'ok';
+};
+
+export type InvalidInput = {
+    code: 'invalid_input';
+    message: string;
+};
+
+/**
+ * A bookable time: an Event type's duration from `startsAt`.
+ */
+export type Slot = {
+    startsAt: string;
+    endsAt: string;
 };
 
 export type EventTypesListData = {
@@ -51,6 +69,40 @@ export type EventTypesListResponses = {
 };
 
 export type EventTypesListResponse = EventTypesListResponses[keyof EventTypesListResponses];
+
+export type SlotsListData = {
+    body?: never;
+    path: {
+        id: string;
+    };
+    query: {
+        from: string;
+        to: string;
+    };
+    url: '/event-types/{id}/slots';
+};
+
+export type SlotsListErrors = {
+    /**
+     * The server could not understand the request due to invalid syntax.
+     */
+    400: InvalidInput;
+    /**
+     * The server cannot find the requested resource.
+     */
+    404: EventTypeNotFound;
+};
+
+export type SlotsListError = SlotsListErrors[keyof SlotsListErrors];
+
+export type SlotsListResponses = {
+    /**
+     * The request has succeeded.
+     */
+    200: Array<Slot>;
+};
+
+export type SlotsListResponse = SlotsListResponses[keyof SlotsListResponses];
 
 export type HealthCheckData = {
     body?: never;

@@ -18,6 +18,53 @@ paths:
                 type: array
                 items:
                   $ref: '#/components/schemas/EventType'
+  /event-types/{id}/slots:
+    get:
+      operationId: slotsList
+      description: |-
+        The bookable Slots of an Event type that start in `[from, to)`, earliest first: inside the
+        Booking window and Working hours, on the 15-minute grid, overlapping no Booking.
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+        - name: from
+          in: query
+          required: true
+          schema:
+            type: string
+            format: date-time
+          explode: false
+        - name: to
+          in: query
+          required: true
+          schema:
+            type: string
+            format: date-time
+          explode: false
+      responses:
+        '200':
+          description: The request has succeeded.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Slot'
+        '400':
+          description: The server could not understand the request due to invalid syntax.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/InvalidInput'
+        '404':
+          description: The server cannot find the requested resource.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EventTypeNotFound'
   /health:
     get:
       operationId: healthCheck
@@ -75,6 +122,18 @@ components:
           maximum: 240
           description: A multiple of 15.
       description: What the Admin sends to create or replace an Event type.
+    EventTypeNotFound:
+      type: object
+      required:
+        - code
+        - message
+      properties:
+        code:
+          type: string
+          enum:
+            - event_type_not_found
+        message:
+          type: string
     Health:
       type: object
       required:
@@ -84,3 +143,28 @@ components:
           type: string
           enum:
             - ok
+    InvalidInput:
+      type: object
+      required:
+        - code
+        - message
+      properties:
+        code:
+          type: string
+          enum:
+            - invalid_input
+        message:
+          type: string
+    Slot:
+      type: object
+      required:
+        - startsAt
+        - endsAt
+      properties:
+        startsAt:
+          type: string
+          format: date-time
+        endsAt:
+          type: string
+          format: date-time
+      description: "A bookable time: an Event type's duration from `startsAt`."

@@ -3,8 +3,8 @@
 import { type DefaultError, queryOptions } from '@tanstack/react-query';
 
 import { client } from '../client.gen.ts';
-import { eventTypesList, healthCheck, type Options } from '../sdk.gen.ts';
-import type { EventTypesListData, EventTypesListResponse, HealthCheckData, HealthCheckResponse } from '../types.gen.ts';
+import { eventTypesList, healthCheck, type Options, slotsList } from '../sdk.gen.ts';
+import type { EventTypesListData, EventTypesListResponse, HealthCheckData, HealthCheckResponse, SlotsListData, SlotsListError, SlotsListResponse } from '../types.gen.ts';
 
 export type QueryKey<TOptions extends Options> = [
     Pick<TOptions, 'baseUrl' | 'body' | 'headers' | 'path' | 'query'> & {
@@ -55,6 +55,25 @@ export const eventTypesListOptions = (options?: Options<EventTypesListData>) => 
         return data;
     },
     queryKey: eventTypesListQueryKey(options)
+});
+
+export const slotsListQueryKey = (options: Options<SlotsListData>) => createQueryKey('slotsList', options);
+
+/**
+ * The bookable Slots of an Event type that start in `[from, to)`, earliest first: inside the
+ * Booking window and Working hours, on the 15-minute grid, overlapping no Booking.
+ */
+export const slotsListOptions = (options: Options<SlotsListData>) => queryOptions<SlotsListResponse, SlotsListError, SlotsListResponse, ReturnType<typeof slotsListQueryKey>>({
+    queryFn: async ({ queryKey, signal }) => {
+        const { data } = await slotsList({
+            ...options,
+            ...queryKey[0],
+            signal,
+            throwOnError: true
+        });
+        return data;
+    },
+    queryKey: slotsListQueryKey(options)
 });
 
 export const healthCheckQueryKey = (options?: Options<HealthCheckData>) => createQueryKey('healthCheck', options);

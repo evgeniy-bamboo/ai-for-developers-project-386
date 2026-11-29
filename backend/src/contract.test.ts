@@ -184,6 +184,70 @@ test("eventTypesList returns the Event types by duration, then title", async (t)
   );
 });
 
+// --- slotsList ------------------------------------------------------------
+
+/** Starts an API with one Event type and returns it with the API. */
+async function startWithEventType(t: { after: (fn: () => Promise<void>) => void }) {
+  const seeded = await startApi({ seedEventTypes: [{ title: "Call", durationMinutes: 60 }] });
+  t.after(() => seeded.close());
+  const list = await seeded.request("GET", "/api/event-types");
+  assert.ok(Array.isArray(list.body));
+  const [id]: unknown[] = list.body.map((eventType: { id: string }) => eventType.id);
+  assert.ok(typeof id === "string");
+  return { ...seeded, id };
+}
+
+/** The range the calendar asks for: `[now, now + 16 days)`. */
+const calendarRange = new URLSearchParams({
+  from: now.toString(),
+  to: now.add({ hours: 16 * 24 }).toString(),
+});
+
+test("slotsList returns the bookable Slots, earliest first", async (t) => {
+  const { request, id } = await startWithEventType(t);
+
+  const response = await request("GET", `/api/event-types/${id}/slots?${calendarRange}`);
+
+  assert.equal(response.status, 200);
+  assert.ok(Array.isArray(response.body));
+  // Tuesday through Monday two weeks later; 60 minutes from 09:00 to 17:00 every 15 minutes.
+  assert.equal(response.body.length, 10 * 33);
+  assert.deepEqual(response.body.at(0), {
+    startsAt: "2026-06-02T09:00:00Z",
+    endsAt: "2026-06-02T10:00:00Z",
+  });
+  assert.deepEqual(response.body.at(-1), {
+    startsAt: "2026-06-15T17:00:00Z",
+    endsAt: "2026-06-15T18:00:00Z",
+  });
+});
+
+test("slotsList rejects a range where from is not before to", async (t) => {
+  const { request, id } = await startWithEventType(t);
+  const range = new URLSearchParams({ from: "2026-06-03T00:00:00Z", to: "2026-06-02T00:00:00Z" });
+
+  const response = await request("GET", `/api/event-types/${id}/slots?${range}`);
+
+  // The schema of each status narrows code, so the status proves it.
+  assert.equal(response.status, 400);
+});
+
+test("slotsList rejects a malformed or missing date-time", async (t) => {
+  const { request, id } = await startWithEventType(t);
+
+  for (const query of ["from=tomorrow&to=2026-06-02T00:00:00Z", "from=2026-06-01T00:00:00Z"]) {
+    const response = await request("GET", `/api/event-types/${id}/slots?${query}`);
+
+    assert.equal(response.status, 400, query);
+  }
+});
+
+test("slotsList rejects an unknown Event type", async () => {
+  const response = await api.request("GET", `/api/event-types/no-such-id/slots?${calendarRange}`);
+
+  assert.equal(response.status, 404);
+});
+
 // --- Coverage: keep last ---------------------------------------------------
 
 test("contract tests hit every operation and declared status", () => {
