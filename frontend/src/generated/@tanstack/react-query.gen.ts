@@ -3,8 +3,8 @@
 import { type DefaultError, queryOptions } from '@tanstack/react-query';
 
 import { client } from '../client.gen.ts';
-import { healthCheck, type Options } from '../sdk.gen.ts';
-import type { HealthCheckData, HealthCheckResponse } from '../types.gen.ts';
+import { eventTypesList, healthCheck, type Options } from '../sdk.gen.ts';
+import type { EventTypesListData, EventTypesListResponse, HealthCheckData, HealthCheckResponse } from '../types.gen.ts';
 
 export type QueryKey<TOptions extends Options> = [
     Pick<TOptions, 'baseUrl' | 'body' | 'headers' | 'path' | 'query'> & {
@@ -38,6 +38,24 @@ const createQueryKey = <TOptions extends Options>(id: string, options?: TOptions
     }
     return [params];
 };
+
+export const eventTypesListQueryKey = (options?: Options<EventTypesListData>) => createQueryKey('eventTypesList', options);
+
+/**
+ * Every Event type, by duration, then title.
+ */
+export const eventTypesListOptions = (options?: Options<EventTypesListData>) => queryOptions<EventTypesListResponse, DefaultError, EventTypesListResponse, ReturnType<typeof eventTypesListQueryKey>>({
+    queryFn: async ({ queryKey, signal }) => {
+        const { data } = await eventTypesList({
+            ...options,
+            ...queryKey[0],
+            signal,
+            throwOnError: true
+        });
+        return data;
+    },
+    queryKey: eventTypesListQueryKey(options)
+});
 
 export const healthCheckQueryKey = (options?: Options<HealthCheckData>) => createQueryKey('healthCheck', options);
 

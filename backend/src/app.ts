@@ -3,6 +3,7 @@ import { fastifyStatic } from "@fastify/static";
 import Fastify from "fastify";
 import type { FastifyServerOptions } from "fastify";
 import { fastifyOpenapiGlue } from "fastify-openapi-glue";
+import { makeEventTypesListController } from "./controllers/event-types.ts";
 import { healthCheck } from "./controllers/health.ts";
 import { systemClock } from "./domain/clock.ts";
 import type { Clock } from "./domain/clock.ts";
@@ -11,6 +12,9 @@ import type { DomainErrorCode } from "./domain/errors.ts";
 import { seedEventTypes as defaultSeedEventTypes } from "./domain/event-types.ts";
 import type { EventTypeData } from "./domain/event-types.ts";
 import type { RouteHandlers } from "./generated/fastify.gen.ts";
+import { makeEventTypeRepository } from "./repositories/event-types.ts";
+import { makeEventTypesCreate } from "./use-cases/event-types-create.ts";
+import { makeEventTypesList } from "./use-cases/event-types-list.ts";
 
 const specification = join(import.meta.dirname, "../../spec/openapi.yaml");
 
@@ -42,17 +46,26 @@ type AppOptions = FastifyServerOptions & {
   staticRoot?: string;
 };
 
-// The use cases that take the clock, the time zone and the seeds come in later
-// tickets; drop the `_` once each option is used.
+// The use cases that take the clock and the time zone come in later tickets;
+// drop the `_` once each option is used.
 export async function buildApp({
   clock: _clock = systemClock,
   timeZone: _timeZone = "UTC",
-  seedEventTypes: _seedEventTypes = defaultSeedEventTypes,
+  seedEventTypes = defaultSeedEventTypes,
   staticRoot,
   ...fastifyOptions
 }: AppOptions = {}) {
+  const eventTypes = makeEventTypeRepository();
+  const eventTypesCreate = makeEventTypesCreate({ eventTypes });
+  const eventTypesList = makeEventTypesList({ eventTypes });
+  // Through the use case, so the seeds are validated like any other input.
+  for (const seed of seedEventTypes) await eventTypesCreate(seed);
+
   const app = Fastify(fastifyOptions);
-  const serviceHandlers: RouteHandlers = { healthCheck };
+  const serviceHandlers: RouteHandlers = {
+    healthCheck,
+    eventTypesList: makeEventTypesListController(eventTypesList),
+  };
 
   app.setErrorHandler((error, request, reply) => {
     if (error instanceof DomainError) {
