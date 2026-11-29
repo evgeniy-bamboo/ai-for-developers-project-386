@@ -1,13 +1,15 @@
 import { CircleAlert } from "lucide-react";
 import { Alert, AlertTitle } from "@/components/ui/alert.tsx";
 import { formatDuration } from "@/lib/duration.ts";
+import { formatDate, formatTime } from "@/lib/time.ts";
+import { DateTimePicker } from "./book/date-time.tsx";
 import { EventTypePicker } from "./book/event-types.tsx";
 import { Section, sectionState } from "./book/section.tsx";
 import { useBookingFlow } from "./book/use-booking-flow.ts";
 
 export function BookPage() {
   const flow = useBookingFlow();
-  const { type, notice } = flow;
+  const { type, slot, notice } = flow;
 
   return (
     <>
@@ -31,11 +33,19 @@ export function BookPage() {
           <EventTypePicker flow={flow} />
         </Section>
 
-        <Section n={2} title="Date and time" state={sectionState(false, type !== undefined)}>
-          <p className="text-sm text-muted-foreground">Picking a date and time is coming soon.</p>
+        <Section
+          n={2}
+          title="Date and time"
+          state={sectionState(slot !== undefined, type !== undefined)}
+          summary={slot && `${formatDate(new Date(slot.startsAt))}, ${formatTime(slot.startsAt)}`}
+          onChange={() => flow.pickSlot(undefined)}
+        >
+          <DateTimePicker flow={flow} />
         </Section>
 
-        <Section n={3} title="Your details" state={sectionState(false, false)} />
+        <Section n={3} title="Your details" state={sectionState(false, slot !== undefined)}>
+          <p className="text-sm text-muted-foreground">Entering your details is coming soon.</p>
+        </Section>
       </div>
     </>
   );

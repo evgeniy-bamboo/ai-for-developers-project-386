@@ -17,6 +17,7 @@
     "cn": "^0.5.2",
     "lucide-react": "^1.80.0",
     "react": "^19.3.1",
+    "react-day-picker": "^10.0.2",
     "react-dom": "^19.3.1",
     "react-router": "^8.5.3"
   },
