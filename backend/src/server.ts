@@ -9,7 +9,8 @@ try {
   process.exit(1);
 }
 
-const app = await buildApp({ logger: true, timeZone: config.timeZone });
+const { port, ...appConfig } = config;
+const app = await buildApp({ logger: true, ...appConfig });
 
 for (const signal of ["SIGTERM", "SIGINT"] as const) {
   process.once(signal, () => {
@@ -24,4 +25,4 @@ for (const signal of ["SIGTERM", "SIGINT"] as const) {
   });
 }
 
-await app.listen({ host: "0.0.0.0", port: config.port });
+await app.listen({ host: "0.0.0.0", port });

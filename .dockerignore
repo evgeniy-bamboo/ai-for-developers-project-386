@@ -1,0 +1,5 @@
+**/node_modules
+**/dist
+.git
+# Agent worktrees: whole checkouts of the repo.
+.claude

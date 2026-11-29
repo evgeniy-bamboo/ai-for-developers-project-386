@@ -1,4 +1,5 @@
-import { join } from "node:path";
+import { join, resolve, sep } from "node:path";
+import { fastifyStatic } from "@fastify/static";
 import Fastify from "fastify";
 import type { FastifyServerOptions } from "fastify";
 import { fastifyOpenapiGlue } from "fastify-openapi-glue";
@@ -34,17 +35,25 @@ function isFastifyClientError(error: unknown): error is Error {
   return typeof statusCode === "number" && statusCode >= 400 && statusCode < 500;
 }
 
+function isApiPath(url: string): boolean {
+  const path = url.split("?", 1)[0];
+  return path === "/api" || path.startsWith("/api/");
+}
+
 type AppOptions = FastifyServerOptions & {
   clock?: Clock;
   /** IANA time zone of the Admin (`ADMIN_TZ`). */
   timeZone?: string;
   seedEventTypes?: EventTypeData[];
+  /** Directory of the built frontend (`STATIC_DIR`). Without it only the API is served. */
+  staticRoot?: string;
 };
 
 export async function buildApp({
   clock = systemClock,
   timeZone = "UTC",
   seedEventTypes = defaultSeedEventTypes,
+  staticRoot,
   ...fastifyOptions
 }: AppOptions = {}) {
   const eventTypes = makeEventTypeRepository();
@@ -74,10 +83,33 @@ export async function buildApp({
     request.log.error(error);
     return reply.code(500).send({ code: "internal_error", message: "Internal server error" });
   });
-  app.setNotFoundHandler((_request, reply) =>
-    reply.code(404).send({ code: "not_found", message: "Route not found" }),
-  );
+  app.setNotFoundHandler((request, reply) => {
+    if (
+      staticRoot !== undefined &&
+      (request.method === "GET" || request.method === "HEAD") &&
+      !isApiPath(request.url)
+    ) {
+      // The SPA routes every other page path, including its "Page not found".
+      return reply.code(200).sendFile("index.html");
+    }
+    return reply.code(404).send({ code: "not_found", message: "Route not found" });
+  });
   await app.register(fastifyOpenapiGlue, { specification, serviceHandlers, prefix: "api" });
+  if (staticRoot !== undefined) {
+    const root = resolve(staticRoot);
+    const assetsDir = join(root, "assets") + sep;
+    await app.register(fastifyStatic, {
+      root,
+      cacheControl: false,
+      setHeaders(reply, filePath) {
+        // Vite puts content-hashed files in assets/; any other file can change in place.
+        reply.header(
+          "cache-control",
+          filePath.startsWith(assetsDir) ? "public, max-age=31536000, immutable" : "no-cache",
+        );
+      },
+    });
+  }
 
   return app;
 }
