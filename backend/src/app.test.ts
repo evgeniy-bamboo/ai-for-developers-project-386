@@ -80,6 +80,36 @@ test("the app books by its clock and time zone", async (t) => {
   assert.equal(tomorrow.json().createdAt, "2026-06-01T22:30:00Z");
 });
 
+test("the app lists Upcoming bookings by its clock", async (t) => {
+  let now = Temporal.Instant.from("2026-06-01T07:00:00Z");
+  const app = await buildApp({
+    clock: () => now,
+    seedEventTypes: [{ title: "Call", durationMinutes: 30 }],
+  });
+  t.after(() => app.close());
+  const [eventType] = (await app.inject({ method: "GET", url: "/api/event-types" })).json();
+  const booked = await app.inject({
+    method: "POST",
+    url: "/api/bookings",
+    body: {
+      eventTypeId: eventType.id,
+      startsAt: "2026-06-02T10:00:00Z",
+      email: "ada@example.com",
+      name: "Ada",
+    },
+  });
+  assert.equal(booked.statusCode, 201);
+  const list = async () => (await app.inject({ method: "GET", url: "/api/bookings" })).json();
+
+  now = Temporal.Instant.from("2026-06-02T10:29:00Z");
+  const inProgress = await list();
+  now = Temporal.Instant.from("2026-06-02T10:30:00Z");
+  const ended = await list();
+
+  assert.deepEqual(inProgress, [booked.json()]);
+  assert.deepEqual(ended, []);
+});
+
 test("the app refuses to start with an invalid seed", async () => {
   await assert.rejects(
     buildApp({ seedEventTypes: [{ title: " ", durationMinutes: 30 }] }),

@@ -170,3 +170,9 @@ op bookingsCreate(@body body: BookingInput):
   | EventTypeNotFound
   | InvalidSlot
   | SlotTaken;
+
+/** The Upcoming bookings: every Booking with `endsAt` after now, by `startsAt`. */
+@route("/bookings")
+@operationId("bookingsList")
+@get
+op bookingsList(): Booking[];

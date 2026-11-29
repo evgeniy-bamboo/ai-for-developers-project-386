@@ -3,26 +3,8 @@
 import { type DefaultError, queryOptions, type UseMutationOptions } from '@tanstack/react-query';
 
 import { client } from '../client.gen.ts';
-import { bookingsCreate, eventTypesCreate, eventTypesDelete, eventTypesList, eventTypesUpdate, healthCheck, type Options, slotsList } from '../sdk.gen.ts';
-import type { BookingsCreateData, BookingsCreateError, BookingsCreateResponse, EventTypesCreateData, EventTypesCreateError, EventTypesCreateResponse, EventTypesDeleteData, EventTypesDeleteError, EventTypesDeleteResponse, EventTypesListData, EventTypesListResponse, EventTypesUpdateData, EventTypesUpdateError, EventTypesUpdateResponse, HealthCheckData, HealthCheckResponse, SlotsListData, SlotsListError, SlotsListResponse } from '../types.gen.ts';
-
-/**
- * Books a Slot. The Event type must exist, `startsAt` must start one of its Slots in the Booking
- * window and Working hours, and the Slot must overlap no Booking of any Event type.
- */
-export const bookingsCreateMutation = (options?: Partial<Options<BookingsCreateData>>): UseMutationOptions<BookingsCreateResponse, BookingsCreateError, Options<BookingsCreateData>> => {
-    const mutationOptions: UseMutationOptions<BookingsCreateResponse, BookingsCreateError, Options<BookingsCreateData>> = {
-        mutationFn: async (fnOptions) => {
-            const { data } = await bookingsCreate({
-                ...options,
-                ...fnOptions,
-                throwOnError: true
-            });
-            return data;
-        }
-    };
-    return mutationOptions;
-};
+import { bookingsCreate, bookingsList, eventTypesCreate, eventTypesDelete, eventTypesList, eventTypesUpdate, healthCheck, type Options, slotsList } from '../sdk.gen.ts';
+import type { BookingsCreateData, BookingsCreateError, BookingsCreateResponse, BookingsListData, BookingsListResponse, EventTypesCreateData, EventTypesCreateError, EventTypesCreateResponse, EventTypesDeleteData, EventTypesDeleteError, EventTypesDeleteResponse, EventTypesListData, EventTypesListResponse, EventTypesUpdateData, EventTypesUpdateError, EventTypesUpdateResponse, HealthCheckData, HealthCheckResponse, SlotsListData, SlotsListError, SlotsListResponse } from '../types.gen.ts';
 
 export type QueryKey<TOptions extends Options> = [
     Pick<TOptions, 'baseUrl' | 'body' | 'headers' | 'path' | 'query'> & {
@@ -55,6 +37,42 @@ const createQueryKey = <TOptions extends Options>(id: string, options?: TOptions
         params.query = options.query;
     }
     return [params];
+};
+
+export const bookingsListQueryKey = (options?: Options<BookingsListData>) => createQueryKey('bookingsList', options);
+
+/**
+ * The Upcoming bookings: every Booking with `endsAt` after now, by `startsAt`.
+ */
+export const bookingsListOptions = (options?: Options<BookingsListData>) => queryOptions<BookingsListResponse, DefaultError, BookingsListResponse, ReturnType<typeof bookingsListQueryKey>>({
+    queryFn: async ({ queryKey, signal }) => {
+        const { data } = await bookingsList({
+            ...options,
+            ...queryKey[0],
+            signal,
+            throwOnError: true
+        });
+        return data;
+    },
+    queryKey: bookingsListQueryKey(options)
+});
+
+/**
+ * Books a Slot. The Event type must exist, `startsAt` must start one of its Slots in the Booking
+ * window and Working hours, and the Slot must overlap no Booking of any Event type.
+ */
+export const bookingsCreateMutation = (options?: Partial<Options<BookingsCreateData>>): UseMutationOptions<BookingsCreateResponse, BookingsCreateError, Options<BookingsCreateData>> => {
+    const mutationOptions: UseMutationOptions<BookingsCreateResponse, BookingsCreateError, Options<BookingsCreateData>> = {
+        mutationFn: async (fnOptions) => {
+            const { data } = await bookingsCreate({
+                ...options,
+                ...fnOptions,
+                throwOnError: true
+            });
+            return data;
+        }
+    };
+    return mutationOptions;
 };
 
 export const eventTypesListQueryKey = (options?: Options<EventTypesListData>) => createQueryKey('eventTypesList', options);

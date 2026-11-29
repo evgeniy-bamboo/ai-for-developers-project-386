@@ -2,9 +2,12 @@
 
 import type { RouteHandler } from 'fastify';
 
-import type { BookingsCreateData, BookingsCreateErrors, BookingsCreateResponses, EventTypesCreateData, EventTypesCreateErrors, EventTypesCreateResponses, EventTypesDeleteData, EventTypesDeleteErrors, EventTypesDeleteResponses, EventTypesListResponses, EventTypesUpdateData, EventTypesUpdateErrors, EventTypesUpdateResponses, HealthCheckResponses, SlotsListData, SlotsListErrors, SlotsListResponses } from './types.gen.ts';
+import type { BookingsCreateData, BookingsCreateErrors, BookingsCreateResponses, BookingsListResponses, EventTypesCreateData, EventTypesCreateErrors, EventTypesCreateResponses, EventTypesDeleteData, EventTypesDeleteErrors, EventTypesDeleteResponses, EventTypesListResponses, EventTypesUpdateData, EventTypesUpdateErrors, EventTypesUpdateResponses, HealthCheckResponses, SlotsListData, SlotsListErrors, SlotsListResponses } from './types.gen.ts';
 
 export type RouteHandlers = {
+    bookingsList: RouteHandler<{
+        Reply: BookingsListResponses;
+    }>;
     bookingsCreate: RouteHandler<{
         Body: BookingsCreateData['body'];
         Reply: BookingsCreateErrors & BookingsCreateResponses;

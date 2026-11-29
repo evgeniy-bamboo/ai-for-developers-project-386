@@ -1,4 +1,4 @@
-import { parseBookingInput } from "../domain/bookings.ts";
+import { parseBookingInput, toBookingResponse } from "../domain/bookings.ts";
 import type { Clock } from "../domain/clock.ts";
 import { DomainError } from "../domain/errors.ts";
 import { slotGrid } from "../domain/slots.ts";
@@ -48,11 +48,6 @@ export function makeBookingsCreate({
     if (booking === "overlap") {
       throw new DomainError("slot_taken", "Another Booking overlaps this Slot");
     }
-    return {
-      ...booking,
-      startsAt: booking.startsAt.toString(),
-      endsAt: booking.endsAt.toString(),
-      createdAt: booking.createdAt.toString(),
-    };
+    return toBookingResponse(booking);
   };
 }

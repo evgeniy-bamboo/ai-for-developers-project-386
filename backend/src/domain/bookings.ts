@@ -1,4 +1,4 @@
-import type { BookingInput } from "../generated/types.gen.ts";
+import type { Booking as BookingResponse, BookingInput } from "../generated/types.gen.ts";
 import { DomainError } from "./errors.ts";
 import { parseInstant } from "./slots.ts";
 
@@ -13,6 +13,16 @@ export type Booking = {
   notes?: string;
   createdAt: Temporal.Instant;
 };
+
+/** The Booking as the API answers it, times in UTC. */
+export function toBookingResponse(booking: Booking): BookingResponse {
+  return {
+    ...booking,
+    startsAt: booking.startsAt.toString(),
+    endsAt: booking.endsAt.toString(),
+    createdAt: booking.createdAt.toString(),
+  };
+}
 
 type BookingRequest = Pick<Booking, "startsAt" | "email" | "name" | "notes"> & {
   eventTypeId: string;

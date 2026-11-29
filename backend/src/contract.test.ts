@@ -477,6 +477,44 @@ for (const [why, startsAt] of [
   });
 }
 
+// --- bookingsList ---------------------------------------------------------
+
+test("bookingsList returns no Bookings when none exist", async () => {
+  const response = await api.request("GET", "/api/bookings");
+
+  assert.equal(response.status, 200);
+  assert.deepEqual(response.body, []);
+});
+
+test("bookingsList returns the Upcoming bookings by start", async (t) => {
+  const { book, request, short, long } = await startWithTwoTypes(t);
+  const later = await book(short, "2026-06-03T09:00:00Z");
+  const earlier = await book(long, "2026-06-02T10:00:00Z");
+
+  const response = await request("GET", "/api/bookings");
+
+  assert.equal(response.status, 200);
+  assert.deepEqual(response.body, [earlier.body, later.body]);
+});
+
+test("bookingsList keeps the snapshot after its Event type is edited and deleted", async (t) => {
+  const { book, request, short } = await startWithTwoTypes(t);
+  const booked = await book(short, "2026-06-02T10:00:00Z");
+
+  const updated = await request("PUT", `/api/event-types/${short}`, {
+    title: "Renamed",
+    durationMinutes: 60,
+  });
+  const afterUpdate = await request("GET", "/api/bookings");
+  const deleted = await request("DELETE", `/api/event-types/${short}`);
+  const afterDelete = await request("GET", "/api/bookings");
+
+  assert.equal(updated.status, 200);
+  assert.equal(deleted.status, 204);
+  assert.deepEqual(afterUpdate.body, [booked.body]);
+  assert.deepEqual(afterDelete.body, [booked.body]);
+});
+
 // --- Static frontend (staticRoot given) ------------------------------------
 
 const staticRoot = await mkdtemp(join(tmpdir(), "call-calendar-static-"));
