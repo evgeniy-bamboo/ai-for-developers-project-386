@@ -40,6 +40,20 @@ module.exports = {
       to: { path: "^frontend/" },
     },
     {
+      name: "e2e-only-generated-types",
+      comment:
+        "e2e drives the app over HTTP and takes only types from the frontend's generated SDK.",
+      severity: "error",
+      from: { path: "^e2e/" },
+      to: { path: "^(backend|frontend|spec)/", pathNot: "^frontend/src/generated/" },
+    },
+    {
+      name: "e2e-generated-as-types",
+      severity: "error",
+      from: { path: "^e2e/" },
+      to: { path: "^frontend/src/generated/", dependencyTypesNot: ["type-only"] },
+    },
+    {
       name: "use-cases-without-http",
       comment: "Use cases do not import Fastify, controllers or the app.",
       severity: "error",
@@ -97,6 +111,9 @@ module.exports = {
   ],
   options: {
     doNotFollow: { path: "node_modules" },
+    // Vite build output: `check` builds in parallel, and depcruise failed when it read
+    // frontend/dist while the build was rewriting it. No other folder is excluded.
+    exclude: { path: "^frontend/dist/" },
     tsPreCompilationDeps: true,
     // Resolves the "@/" alias.
     tsConfig: { fileName: "frontend/tsconfig.json" },

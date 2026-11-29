@@ -1,5 +1,8 @@
 node_modules/
 dist/
+# Playwright traces and reports.
+e2e/test-results/
+e2e/playwright-report/
 mise.local.toml
 # Agent worktrees, created by Claude Code subagents.
 .claude/worktrees/

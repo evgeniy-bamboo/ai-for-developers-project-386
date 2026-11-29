@@ -4,6 +4,199 @@ info:
   version: 0.0.0
 tags: []
 paths:
+  /bookings:
+    post:
+      operationId: bookingsCreate
+      description: |-
+        Books a Slot. The Event type must exist, `startsAt` must start one of its Slots in the Booking
+        window and Working hours, and the Slot must overlap no Booking of any Event type.
+      parameters: []
+      responses:
+        '201':
+          description: The request has succeeded and a new resource has been created as a result.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Booking'
+        '400':
+          description: The server could not understand the request due to invalid syntax.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/InvalidInput'
+        '404':
+          description: The server cannot find the requested resource.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EventTypeNotFound'
+        '409':
+          description: The request conflicts with the current state of the server.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SlotTaken'
+        '422':
+          description: Client error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/InvalidSlot'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/BookingInput'
+    get:
+      operationId: bookingsList
+      description: 'The Upcoming bookings: every Booking with `endsAt` after now, by `startsAt`.'
+      parameters: []
+      responses:
+        '200':
+          description: The request has succeeded.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Booking'
+  /event-types:
+    get:
+      operationId: eventTypesList
+      description: Every Event type, by duration, then title.
+      parameters: []
+      responses:
+        '200':
+          description: The request has succeeded.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/EventType'
+    post:
+      operationId: eventTypesCreate
+      parameters: []
+      responses:
+        '201':
+          description: The request has succeeded and a new resource has been created as a result.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EventType'
+        '400':
+          description: The server could not understand the request due to invalid syntax.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/InvalidInput'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/EventTypeInput'
+  /event-types/{id}:
+    put:
+      operationId: eventTypesUpdate
+      description: 'Replaces the whole Event type: an omitted `description` is cleared. Bookings keep their snapshot.'
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: The request has succeeded.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EventType'
+        '400':
+          description: The server could not understand the request due to invalid syntax.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/InvalidInput'
+        '404':
+          description: The server cannot find the requested resource.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EventTypeNotFound'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/EventTypeInput'
+    delete:
+      operationId: eventTypesDelete
+      description: Bookings of the deleted Event type keep their snapshot.
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '204':
+          description: There is no content to send for this request, but the headers may be useful.
+        '404':
+          description: The server cannot find the requested resource.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EventTypeNotFound'
+  /event-types/{id}/slots:
+    get:
+      operationId: slotsList
+      description: |-
+        The bookable Slots of an Event type that start in `[from, to)`, earliest first: inside the
+        Booking window and Working hours, on the 15-minute grid, overlapping no Booking.
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+        - name: from
+          in: query
+          required: true
+          schema:
+            type: string
+            format: date-time
+          explode: false
+        - name: to
+          in: query
+          required: true
+          schema:
+            type: string
+            format: date-time
+          explode: false
+      responses:
+        '200':
+          description: The request has succeeded.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Slot'
+        '400':
+          description: The server could not understand the request due to invalid syntax.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/InvalidInput'
+        '404':
+          description: The server cannot find the requested resource.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EventTypeNotFound'
   /health:
     get:
       operationId: healthCheck
@@ -17,6 +210,135 @@ paths:
                 $ref: '#/components/schemas/Health'
 components:
   schemas:
+    BookedEventType:
+      type: object
+      required:
+        - id
+        - title
+        - durationMinutes
+      properties:
+        id:
+          type: string
+        title:
+          type: string
+        durationMinutes:
+          type: integer
+          format: int32
+      description: The Event type as it was when the Slot was booked.
+    Booking:
+      type: object
+      required:
+        - id
+        - eventType
+        - startsAt
+        - endsAt
+        - email
+        - name
+        - createdAt
+      properties:
+        id:
+          type: string
+          description: Server-generated UUID.
+        eventType:
+          $ref: '#/components/schemas/BookedEventType'
+        startsAt:
+          type: string
+          format: date-time
+        endsAt:
+          type: string
+          format: date-time
+        email:
+          type: string
+        name:
+          type: string
+        notes:
+          type: string
+        createdAt:
+          type: string
+          format: date-time
+      description: A Slot a Guest reserved. `eventType` is a snapshot taken at booking time.
+    BookingInput:
+      type: object
+      required:
+        - eventTypeId
+        - startsAt
+        - email
+        - name
+      properties:
+        eventTypeId:
+          type: string
+        startsAt:
+          type: string
+          format: date-time
+          description: Must be the start of one of the Event type's bookable Slots.
+        email:
+          type: string
+          maxLength: 254
+          description: 'Trimmed, then its format is checked. No `format: email`: it would refuse the untrimmed value.'
+        name:
+          type: string
+          minLength: 1
+          maxLength: 100
+        notes:
+          type: string
+          maxLength: 1000
+      description: What a Guest sends to book a Slot.
+    EventType:
+      type: object
+      required:
+        - id
+        - title
+        - durationMinutes
+      properties:
+        id:
+          type: string
+          description: Server-generated UUID.
+        title:
+          type: string
+          minLength: 1
+          maxLength: 100
+        description:
+          type: string
+          maxLength: 1000
+        durationMinutes:
+          type: integer
+          format: int32
+          minimum: 15
+          maximum: 240
+          description: A multiple of 15.
+      description: A kind of call the Admin offers to Guests.
+    EventTypeInput:
+      type: object
+      required:
+        - title
+        - durationMinutes
+      properties:
+        title:
+          type: string
+          minLength: 1
+          maxLength: 100
+        description:
+          type: string
+          maxLength: 1000
+        durationMinutes:
+          type: integer
+          format: int32
+          minimum: 15
+          maximum: 240
+          description: A multiple of 15.
+      description: What the Admin sends to create or replace an Event type.
+    EventTypeNotFound:
+      type: object
+      required:
+        - code
+        - message
+      properties:
+        code:
+          type: string
+          enum:
+            - event_type_not_found
+        message:
+          type: string
     Health:
       type: object
       required:
@@ -26,3 +348,52 @@ components:
           type: string
           enum:
             - ok
+    InvalidInput:
+      type: object
+      required:
+        - code
+        - message
+      properties:
+        code:
+          type: string
+          enum:
+            - invalid_input
+        message:
+          type: string
+    InvalidSlot:
+      type: object
+      required:
+        - code
+        - message
+      properties:
+        code:
+          type: string
+          enum:
+            - invalid_slot
+        message:
+          type: string
+    Slot:
+      type: object
+      required:
+        - startsAt
+        - endsAt
+      properties:
+        startsAt:
+          type: string
+          format: date-time
+        endsAt:
+          type: string
+          format: date-time
+      description: "A bookable time: an Event type's duration from `startsAt`."
+    SlotTaken:
+      type: object
+      required:
+        - code
+        - message
+      properties:
+        code:
+          type: string
+          enum:
+            - slot_taken
+        message:
+          type: string

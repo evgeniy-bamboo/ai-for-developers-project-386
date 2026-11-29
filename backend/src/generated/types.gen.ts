@@ -4,9 +4,294 @@ export type ClientOptions = {
     baseUrl: `${string}://${string}` | (string & {});
 };
 
+/**
+ * The Event type as it was when the Slot was booked.
+ */
+export type BookedEventType = {
+    id: string;
+    title: string;
+    durationMinutes: number;
+};
+
+/**
+ * A Slot a Guest reserved. `eventType` is a snapshot taken at booking time.
+ */
+export type Booking = {
+    /**
+     * Server-generated UUID.
+     */
+    id: string;
+    eventType: BookedEventType;
+    startsAt: string;
+    endsAt: string;
+    email: string;
+    name: string;
+    notes?: string;
+    createdAt: string;
+};
+
+/**
+ * What a Guest sends to book a Slot.
+ */
+export type BookingInput = {
+    eventTypeId: string;
+    /**
+     * Must be the start of one of the Event type's bookable Slots.
+     */
+    startsAt: string;
+    /**
+     * Trimmed, then its format is checked. No `format: email`: it would refuse the untrimmed value.
+     */
+    email: string;
+    name: string;
+    notes?: string;
+};
+
+/**
+ * A kind of call the Admin offers to Guests.
+ */
+export type EventType = {
+    /**
+     * Server-generated UUID.
+     */
+    id: string;
+    title: string;
+    description?: string;
+    /**
+     * A multiple of 15.
+     */
+    durationMinutes: number;
+};
+
+/**
+ * What the Admin sends to create or replace an Event type.
+ */
+export type EventTypeInput = {
+    title: string;
+    description?: string;
+    /**
+     * A multiple of 15.
+     */
+    durationMinutes: number;
+};
+
+export type EventTypeNotFound = {
+    code: 'event_type_not_found';
+    message: string;
+};
+
 export type Health = {
     status: 'ok';
 };
+
+export type InvalidInput = {
+    code: 'invalid_input';
+    message: string;
+};
+
+export type InvalidSlot = {
+    code: 'invalid_slot';
+    message: string;
+};
+
+/**
+ * A bookable time: an Event type's duration from `startsAt`.
+ */
+export type Slot = {
+    startsAt: string;
+    endsAt: string;
+};
+
+export type SlotTaken = {
+    code: 'slot_taken';
+    message: string;
+};
+
+export type BookingsListData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/bookings';
+};
+
+export type BookingsListResponses = {
+    /**
+     * The request has succeeded.
+     */
+    200: Array<Booking>;
+};
+
+export type BookingsListResponse = BookingsListResponses[keyof BookingsListResponses];
+
+export type BookingsCreateData = {
+    body: BookingInput;
+    path?: never;
+    query?: never;
+    url: '/bookings';
+};
+
+export type BookingsCreateErrors = {
+    /**
+     * The server could not understand the request due to invalid syntax.
+     */
+    400: InvalidInput;
+    /**
+     * The server cannot find the requested resource.
+     */
+    404: EventTypeNotFound;
+    /**
+     * The request conflicts with the current state of the server.
+     */
+    409: SlotTaken;
+    /**
+     * Client error
+     */
+    422: InvalidSlot;
+};
+
+export type BookingsCreateError = BookingsCreateErrors[keyof BookingsCreateErrors];
+
+export type BookingsCreateResponses = {
+    /**
+     * The request has succeeded and a new resource has been created as a result.
+     */
+    201: Booking;
+};
+
+export type BookingsCreateResponse = BookingsCreateResponses[keyof BookingsCreateResponses];
+
+export type EventTypesListData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/event-types';
+};
+
+export type EventTypesListResponses = {
+    /**
+     * The request has succeeded.
+     */
+    200: Array<EventType>;
+};
+
+export type EventTypesListResponse = EventTypesListResponses[keyof EventTypesListResponses];
+
+export type EventTypesCreateData = {
+    body: EventTypeInput;
+    path?: never;
+    query?: never;
+    url: '/event-types';
+};
+
+export type EventTypesCreateErrors = {
+    /**
+     * The server could not understand the request due to invalid syntax.
+     */
+    400: InvalidInput;
+};
+
+export type EventTypesCreateError = EventTypesCreateErrors[keyof EventTypesCreateErrors];
+
+export type EventTypesCreateResponses = {
+    /**
+     * The request has succeeded and a new resource has been created as a result.
+     */
+    201: EventType;
+};
+
+export type EventTypesCreateResponse = EventTypesCreateResponses[keyof EventTypesCreateResponses];
+
+export type EventTypesDeleteData = {
+    body?: never;
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/event-types/{id}';
+};
+
+export type EventTypesDeleteErrors = {
+    /**
+     * The server cannot find the requested resource.
+     */
+    404: EventTypeNotFound;
+};
+
+export type EventTypesDeleteError = EventTypesDeleteErrors[keyof EventTypesDeleteErrors];
+
+export type EventTypesDeleteResponses = {
+    /**
+     * There is no content to send for this request, but the headers may be useful.
+     */
+    204: void;
+};
+
+export type EventTypesDeleteResponse = EventTypesDeleteResponses[keyof EventTypesDeleteResponses];
+
+export type EventTypesUpdateData = {
+    body: EventTypeInput;
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/event-types/{id}';
+};
+
+export type EventTypesUpdateErrors = {
+    /**
+     * The server could not understand the request due to invalid syntax.
+     */
+    400: InvalidInput;
+    /**
+     * The server cannot find the requested resource.
+     */
+    404: EventTypeNotFound;
+};
+
+export type EventTypesUpdateError = EventTypesUpdateErrors[keyof EventTypesUpdateErrors];
+
+export type EventTypesUpdateResponses = {
+    /**
+     * The request has succeeded.
+     */
+    200: EventType;
+};
+
+export type EventTypesUpdateResponse = EventTypesUpdateResponses[keyof EventTypesUpdateResponses];
+
+export type SlotsListData = {
+    body?: never;
+    path: {
+        id: string;
+    };
+    query: {
+        from: string;
+        to: string;
+    };
+    url: '/event-types/{id}/slots';
+};
+
+export type SlotsListErrors = {
+    /**
+     * The server could not understand the request due to invalid syntax.
+     */
+    400: InvalidInput;
+    /**
+     * The server cannot find the requested resource.
+     */
+    404: EventTypeNotFound;
+};
+
+export type SlotsListError = SlotsListErrors[keyof SlotsListErrors];
+
+export type SlotsListResponses = {
+    /**
+     * The request has succeeded.
+     */
+    200: Array<Slot>;
+};
+
+export type SlotsListResponse = SlotsListResponses[keyof SlotsListResponses];
 
 export type HealthCheckData = {
     body?: never;

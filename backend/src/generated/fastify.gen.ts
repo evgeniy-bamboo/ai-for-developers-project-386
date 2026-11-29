@@ -2,9 +2,37 @@
 
 import type { RouteHandler } from 'fastify';
 
-import type { HealthCheckResponses } from './types.gen.ts';
+import type { BookingsCreateData, BookingsCreateErrors, BookingsCreateResponses, BookingsListResponses, EventTypesCreateData, EventTypesCreateErrors, EventTypesCreateResponses, EventTypesDeleteData, EventTypesDeleteErrors, EventTypesDeleteResponses, EventTypesListResponses, EventTypesUpdateData, EventTypesUpdateErrors, EventTypesUpdateResponses, HealthCheckResponses, SlotsListData, SlotsListErrors, SlotsListResponses } from './types.gen.ts';
 
 export type RouteHandlers = {
+    bookingsList: RouteHandler<{
+        Reply: BookingsListResponses;
+    }>;
+    bookingsCreate: RouteHandler<{
+        Body: BookingsCreateData['body'];
+        Reply: BookingsCreateErrors & BookingsCreateResponses;
+    }>;
+    eventTypesList: RouteHandler<{
+        Reply: EventTypesListResponses;
+    }>;
+    eventTypesCreate: RouteHandler<{
+        Body: EventTypesCreateData['body'];
+        Reply: EventTypesCreateErrors & EventTypesCreateResponses;
+    }>;
+    eventTypesDelete: RouteHandler<{
+        Params: EventTypesDeleteData['path'];
+        Reply: EventTypesDeleteErrors & EventTypesDeleteResponses;
+    }>;
+    eventTypesUpdate: RouteHandler<{
+        Body: EventTypesUpdateData['body'];
+        Params: EventTypesUpdateData['path'];
+        Reply: EventTypesUpdateErrors & EventTypesUpdateResponses;
+    }>;
+    slotsList: RouteHandler<{
+        Params: SlotsListData['path'];
+        Querystring: SlotsListData['query'];
+        Reply: SlotsListErrors & SlotsListResponses;
+    }>;
     healthCheck: RouteHandler<{
         Reply: HealthCheckResponses;
     }>;

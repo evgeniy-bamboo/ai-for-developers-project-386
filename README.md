@@ -147,9 +147,10 @@ frontend/  React + shadcn/ui SPA
 
 ### Testing
 
-- Node.js built-ins (`node --test`, `node:test` including `mock`, `node:assert/strict`) for unit and API tests. Two exceptions, nothing else (see `docs/adr/0002-test-tool-exceptions.md`):
+- Node.js built-ins (`node --test`, `node:test` including `mock`, `node:assert/strict`) for unit and API tests. These exceptions, nothing else (see `docs/adr/0002-test-tool-exceptions.md`):
   - `e2e/`: Playwright Test (`@playwright/test`, Chromium) drives a browser against the real server.
   - `backend/`: `ajv` + `ajv-formats` validate API responses against `openapi.yaml` in contract tests.
+  - `backend/`: `yaml` parses `openapi.yaml` for the contract tests. Parser only; nothing else may use it.
 - Frontend: unit tests cover pure logic (e.g. grouping slots by local date). No component tests.
 - API contract tests (`backend/`, `node:test`): `buildApp({ clock })` with a fixed clock, over real HTTP (`listen` + `fetch`). A helper checks every response's status and body against that operation's response schema in `openapi.yaml` and fails on a status the operation does not declare. A test reads `openapi.yaml` and fails unless every operation × declared status was hit. They cover:
   - overlap: 60 min at 10:00 then 30 min at 10:30 → 409, the reverse order → 409, back-to-back 10:00–11:00 and 11:00 → 201, a booking of one type blocking slots of another;
@@ -220,6 +221,20 @@ One container, one process, no external dependencies. Works on any host that run
 - Image env: `NODE_ENV=production`, `PORT=8080`, `STATIC_DIR` = the copied `frontend/dist`; `EXPOSE 8080`. The host may override `PORT` and sets `ADMIN_TZ`. No `HEALTHCHECK`: hosts probe `/api/health`.
 - `.dockerignore` excludes `node_modules`, `dist`, `.git`.
 - `mise run docker:smoke` (manual, not in `check`: Docker is not pinned): builds the image, runs it with `PORT=8080`, expects 200 from `/` and `/api/health`, removes the container.
+
+### Releases
+
+- release-please (`.github/workflows/release-please.yml`, on push to `main`) opens a release PR from Conventional Commits: it bumps the root `package.json` version and updates `CHANGELOG.md`. Merging it tags the release. Config: `release-please-config.json` (one root package, `release-type: node`) and `.release-please-manifest.json`.
+- It uses `GITHUB_TOKEN`, so the repo setting "Allow GitHub Actions to create and approve pull requests" must be on. CI does not run on these PRs; they change only the version and the changelog.
+
+### MCP
+
+`.mcp.json` configures [`chrome-devtools-mcp`](https://github.com/ChromeDevTools/chrome-devtools-mcp) at a pinned version, so a coding agent can drive the running app in Chrome: open pages, click, fill forms, read the console and network requests, take screenshots. It needs no secrets.
+
+- Requires Chrome installed locally. The server starts its own browser with a temporary profile (`--isolated`) and sends no usage statistics.
+- Enable: Claude Code reads `.mcp.json` at startup and asks once to approve the project's servers; `/mcp` shows their state. Other MCP clients can copy the `chrome-devtools` entry.
+- Use: start the app with `mise daemons start`, then ask the agent to open `http://localhost:5173`.
+- Update: change the pinned version in `.mcp.json`.
 
 ## Constraints
 
