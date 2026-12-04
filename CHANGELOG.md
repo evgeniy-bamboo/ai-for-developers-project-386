@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.0.1](https://github.com/evgeniy-bamboo/ai-for-developers-project-386/compare/call-calendar-v1.0.0...call-calendar-v1.0.1) (2026-12-04)
+
+
+### Bug Fixes
+
+* **frontend:** taller time buttons and kept duration on narrow screens ([1213e76](https://github.com/evgeniy-bamboo/ai-for-developers-project-386/commit/1213e7679c7010b45c00dd2dd1042edc3e84c0cc))
+
 ## 1.0.0 (2026-11-29)
 
 
