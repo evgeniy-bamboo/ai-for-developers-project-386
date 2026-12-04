@@ -6,7 +6,7 @@ import { Confirmation } from "./book/confirmation.tsx";
 import { DateTimePicker } from "./book/date-time.tsx";
 import { DetailsForm } from "./book/details-form.tsx";
 import { EventTypePicker } from "./book/event-types.tsx";
-import { Section, sectionState } from "./book/section.tsx";
+import { Section, sectionState, Summary } from "./book/section.tsx";
 import { useBookingFlow } from "./book/use-booking-flow.ts";
 
 export function BookPage() {
@@ -33,7 +33,11 @@ export function BookPage() {
               n={1}
               title="Event type"
               state={sectionState(type !== undefined, true)}
-              summary={type && `${type.title} · ${formatDuration(type.durationMinutes)}`}
+              summary={
+                type && (
+                  <Summary main={type.title} tail={` · ${formatDuration(type.durationMinutes)}`} />
+                )
+              }
               onChange={() => flow.pickType(undefined)}
             >
               <EventTypePicker flow={flow} />
@@ -44,7 +48,12 @@ export function BookPage() {
               title="Date and time"
               state={sectionState(slot !== undefined, type !== undefined)}
               summary={
-                slot && `${formatDate(new Date(slot.startsAt))}, ${formatTime(slot.startsAt)}`
+                slot && (
+                  <Summary
+                    main={formatDate(new Date(slot.startsAt))}
+                    tail={`, ${formatTime(slot.startsAt)}`}
+                  />
+                )
               }
               onChange={() => flow.pickSlot(undefined)}
             >

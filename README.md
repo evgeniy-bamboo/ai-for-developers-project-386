@@ -6,6 +6,8 @@ Simplified cal.com: guests book calls with a single admin. No registration or au
 
 [Hexlet](https://ru.hexlet.io/programs/ai-for-developers) study project. [Demo of expected behavior](https://files.hexlet.app/a/2ipc5m).
 
+**Live app: <https://call-calendar-hfel.onrender.com>** (Render free instance: the first request after idle takes up to a minute; see **Hosting**).
+
 ## User flows
 
 | Path | Page |
@@ -227,6 +229,25 @@ One container, one process, no external dependencies. Works on any host that run
 - Render, from the Blueprint `render.yaml`: one free Docker web service, region Frankfurt, `ADMIN_TZ=UTC`, health check `/api/health`. Render sets `PORT`.
 - Deploys on every push to `main` (`autoDeployTrigger: commit`).
 - Free instances sleep when idle. Data kept in memory is lost on sleep and on each deploy.
+- Service `call-calendar-hfel`, public URL <https://call-calendar-hfel.onrender.com>. Render adds the suffix to the Blueprint name.
+- Deploy from scratch: Render Dashboard → *New* → *Blueprint*, pick this repository; Render reads `render.yaml` and creates the service. Later deploys need only a push to `main`.
+
+#### Render MCP
+
+The [Render MCP server](https://render.com/docs/mcp-server) (`https://mcp.render.com/mcp`) lets a coding agent inspect and manage the service: list services and deploys, read logs and metrics, trigger a deploy, change env vars. It is not in `.mcp.json`, because it needs a personal credential. It acts on your whole Render workspace, including destructive actions.
+
+Connect it to Claude Code one of two ways:
+
+- OAuth (interactive): run `/plugin install render@claude-plugins-official`, then `/reload-plugins`. The first Render tool call opens the browser to authorize your account. The plugin also adds Render's skills.
+- API key (non-interactive, e.g. CI): create a key in [Account Settings](https://dashboard.render.com/u/settings#api-keys), put it in the `RENDER_API_KEY` environment variable, then run:
+
+  ```sh
+  claude mcp add --transport http render https://mcp.render.com/mcp --header "Authorization: Bearer $RENDER_API_KEY"
+  ```
+
+  The shell expands the key, and Claude Code saves it in your user config (`~/.claude.json`), outside the repository.
+
+Verify: ask the agent to list Render services; it should show `call-calendar-hfel`. An empty list means the wrong workspace is selected: ask the agent to select the one that owns the service.
 
 ### Releases
 

@@ -37,6 +37,15 @@ mise x -- node --test --test-name-pattern="reports ok" backend/src/app.test.ts
 
 Run one e2e spec (after `mise run build`): `mise x -- npx playwright test <file> -c e2e`.
 
+### Generated files
+
+Written by tools and committed. Change the source, then regenerate; hand edits are overwritten.
+
+| Path | Source | Regenerate with |
+| --- | --- | --- |
+| `spec/openapi.yaml`, `backend/src/generated/`, `frontend/src/generated/` | `spec/*.tsp` | `mise run generate` (then `mise run check:generated`) |
+| `CHANGELOG.md`, `.release-please-manifest.json`, the root `package.json` version | Conventional Commits on `main` | release-please's release PR |
+
 ### Adding an API operation
 
 1. Define it in `spec/main.tsp` with an explicit `@operationId`.

@@ -90,6 +90,8 @@ function SlotGroups({ slots, onPick }: { slots: Slot[]; onPick: (startsAt: strin
                 key={slot.startsAt}
                 variant="secondary"
                 size="sm"
+                // Taller on narrow (touch) screens, so a time is easy to tap.
+                className="h-10 px-3 sm:h-7 sm:px-2.5"
                 onClick={() => onPick(slot.startsAt)}
               >
                 {formatTime(slot.startsAt)}

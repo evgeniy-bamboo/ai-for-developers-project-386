@@ -1,8 +1,9 @@
 name: ci
 
 on:
+  # Every branch, so a pushed branch is checked before it has a pull request.
   push:
-    branches: [main]
+    branches: ["**"]
   pull_request:
 
 concurrency:
@@ -14,6 +15,9 @@ permissions:
 
 jobs:
   check:
+    # A branch of this repository is already checked on push; pull_request
+    # runs only for forks, whose pushes do not trigger this workflow.
+    if: github.event_name == 'push' || github.event.pull_request.head.repo.full_name != github.repository
     runs-on: ubuntu-latest
     # check runs the browser e2e tests.
     timeout-minutes: 15
