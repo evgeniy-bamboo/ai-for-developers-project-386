@@ -38,7 +38,7 @@ export function Section({
         state === "locked" && "opacity-50",
       )}
     >
-      <header className="flex items-center gap-3">
+      <header className="flex flex-wrap items-center gap-x-3 gap-y-1">
         <span
           aria-hidden="true"
           className={cn(
@@ -51,8 +51,11 @@ export function Section({
         <h2 className="font-semibold">{title}</h2>
         {state === "done" && (
           <>
-            <span className="min-w-0 flex-1 truncate text-sm text-muted-foreground">{summary}</span>
-            <Button variant="link" size="sm" onClick={onChange}>
+            {/* Narrow screens: the summary takes its own line under the title, indented past the badge. */}
+            <span className="order-last flex min-w-0 basis-full pl-10 text-sm whitespace-nowrap text-muted-foreground sm:order-none sm:flex-1 sm:basis-0 sm:pl-0">
+              {summary}
+            </span>
+            <Button variant="link" size="sm" className="ml-auto" onClick={onChange}>
               Change
             </Button>
           </>
@@ -60,6 +63,19 @@ export function Section({
       </header>
       {state === "open" && <div className="mt-4">{children}</div>}
     </section>
+  );
+}
+
+/**
+ * A done section's summary: on a narrow screen `main` is cut with an ellipsis, `tail` stays whole.
+ */
+export function Summary({ main, tail }: { main: string; tail: string }) {
+  return (
+    <>
+      <span className="truncate">{main}</span>
+      {/* pre: a flex item drops the tail's leading space otherwise. */}
+      <span className="shrink-0 whitespace-pre">{tail}</span>
+    </>
   );
 }
 
